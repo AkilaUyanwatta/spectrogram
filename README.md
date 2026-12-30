@@ -18,6 +18,11 @@ Sing an exercise and get a score. You hear the pattern first, then sing it while
 
 Exercises: sustained note, five-note scale, octave scale, major arpeggio, chromatic steps, octave leaps, and C3 to G2 jumps with note lengths that change every run. Pick any root note, or turn on "Any octave" to be scored in whatever octave you sing.
 
+<p>
+  <img src="docs/train.png" alt="The Train page on a laptop: the five-note scale as a lane of target notes, with the live pitch panel beside it" width="64%">
+  <img src="docs/train-phone.png" alt="The Train page on a phone, set to the five-note scale" width="30%">
+</p>
+
 ### Circle
 Learn the circle of fifths well enough to use it, not just recite it.
 
@@ -34,17 +39,19 @@ Learn the circle of fifths well enough to use it, not just recite it.
 ### Live pitch
 A real-time spectrogram of your microphone on a musical note axis, so you can see the pitches and overtones you're producing. Freeze the view, pick the note range, and adjust gain and contrast. Your pitch is traced over the spectrogram as a line coloured by how in tune it is, with the exact note, frequency and cents at the live end.
 
-<p align="center">
-  <img src="docs/live-pitch-phone.png" alt="Live pitch on a phone: a sung melody traced over the spectrogram, currently on B3 at 246.9 Hz" width="320">
+<p>
+  <img src="docs/live-pitch.png" alt="Live pitch on a laptop: a sung line traced over the spectrogram, currently on D#4 at 306.1 Hz" width="64%">
+  <img src="docs/live-pitch-phone.png" alt="Live pitch on a phone: a sung melody traced over the spectrogram, currently on B3 at 246.9 Hz" width="30%">
 </p>
 
 ### Spectro
 Open an MP3 or WAV file and see its spectrogram as it plays, with an overview of the whole track to jump around in. Space plays and pauses; the arrow keys skip 5 seconds. Files are read on your device and never uploaded.
 
 <p>
-  <img src="docs/train.png" alt="The Train page on a laptop: a note lane with the live pitch panel" width="64%">
-  <img src="docs/train-phone.png" alt="The Train page on a phone" width="30%">
+  <img src="docs/spectro.png" alt="Spectro on a laptop: a melody with chords and harmonics, paused at 4 seconds, with the full-track overview below" width="64%">
+  <img src="docs/spectro-phone.png" alt="Spectro on a phone, playing the same melody" width="30%">
 </p>
+
 
 ## Install it as an app
 
