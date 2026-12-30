@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Voice Training</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spectrogram">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mic.css">
+<link rel="stylesheet" href="train.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page-train">
+  <nav id="appNav" aria-label="Sections of the app">
+    <a class="brand" href="train.html"><img src="icons/favicon-32.png" alt="" width="22" height="22"><span>Spectrogram</span></a>
+    <a class="tab" href="train.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg><span>Train</span></a>
+    <a class="tab" href="theory.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Theory</span></a>
+    <a class="tab" href="circle.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5"/></svg><span>Circle</span></a>
+    <a class="tab" href="mic.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Live mic</span></a>
+    <a class="tab" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16"/><path d="M16 8l5 4-5 4z"/></svg><span>Player</span></a>
+  </nav>
+  <header id="topbar">
+    <h1>Voice Training</h1>
+
+    <div id="trainControls">
+      <span class="ctrlLabel">Exercise <select id="exerciseSelect"></select></span>
+      <span class="ctrlLabel">Root <select id="rootSelect"></select></span>
+      <label class="ctrlLabel" title="Play the pattern on a reference tone before you sing it"><input type="checkbox" id="listenBox" checked> Play pattern first</label>
+      <label class="ctrlLabel" title="Score the note in whichever octave you sing it"><input type="checkbox" id="anyOctaveBox"> Any octave</label>
+      <button id="runBtn" class="fileBtn primary">● Start exercise</button>
+    </div>
+  </header>
+
+  <div id="statusBar"><span id="statusText">Pick an exercise and press “Start exercise”. Headphones help keep the reference tone out of the mic.</span></div>
+
+  <div id="trainBody">
+    <main id="stage">
+      <canvas id="laneCanvas"></canvas>
+    </main>
+
+    <aside id="sidePanel">
+      <section class="card" id="liveCard">
+        <div class="cardTitle">Live pitch</div>
+        <div id="liveNote">–</div>
+        <div id="liveHz">no pitch</div>
+        <div id="needleOuter"><div id="needleZone"></div><div id="needle"></div></div>
+        <div class="needleScale"><span>−50¢</span><span>0</span><span>+50¢</span></div>
+        <div id="liveTarget"></div>
+      </section>
+
+      <section class="card" id="resultCard" hidden>
+        <div class="cardTitle">Result</div>
+        <div id="scoreRow"><span id="scoreValue">–</span><span id="scoreGrade"></span></div>
+        <div id="metricGrid"></div>
+        <div id="noteChips"></div>
+        <div id="tipText"></div>
+      </section>
+
+      <section class="card" id="historyCard">
+        <div class="cardTitle">Progress <span id="historyExName"></span></div>
+        <div id="historyStats"></div>
+        <canvas id="historyCanvas"></canvas>
+        <button id="clearHistoryBtn" class="linkBtn">Clear this exercise's history</button>
+      </section>
+
+      <section class="card" id="howCard">
+        <div class="cardTitle">How the score works</div>
+        <p><b>Accuracy</b> (50%): full credit within ±10¢ of the target, none past ±50¢.</p>
+        <p><b>Stability</b> (25%): how little your pitch wavers while holding a note.</p>
+        <p><b>Coverage</b> (25%): how much of each note you actually sang.</p>
+        <p>The first 0.25 s of each note is ignored so moving between notes isn't penalised.</p>
+      </section>
+    </aside>
+  </div>
+
+  <script src="train.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

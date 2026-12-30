@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Music Theory</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spectrogram">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mic.css">
+<link rel="stylesheet" href="theory.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page-theory">
+  <nav id="appNav" aria-label="Sections of the app">
+    <a class="brand" href="train.html"><img src="icons/favicon-32.png" alt="" width="22" height="22"><span>Spectrogram</span></a>
+    <a class="tab" href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg><span>Train</span></a>
+    <a class="tab" href="theory.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Theory</span></a>
+    <a class="tab" href="circle.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5"/></svg><span>Circle</span></a>
+    <a class="tab" href="mic.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Live mic</span></a>
+    <a class="tab" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16"/><path d="M16 8l5 4-5 4z"/></svg><span>Player</span></a>
+  </nav>
+  <header id="topbar">
+    <h1>Music Theory</h1>
+
+    <div id="theoryControls">
+      <label class="ctrlLabel">Key <select id="keySelect"></select></label>
+      <label class="ctrlLabel">
+        <span class="srOnly">Key type</span>
+        <select id="modeSelect">
+          <option value="major">Major</option>
+          <option value="minor">Minor</option>
+        </select>
+      </label>
+      <label class="ctrlLabel">Chords
+        <select id="styleSelect">
+          <option value="block">All notes together</option>
+          <option value="broken">One note at a time</option>
+        </select>
+      </label>
+      <button id="stopBtn" class="fileBtn" title="Stop all sound (Esc)">■ Stop</button>
+    </div>
+  </header>
+
+  <div id="statusBar"><span id="statusText">Click anything marked ▶ to hear it. The notes light up on the keyboard at the bottom.</span></div>
+
+  <div id="theoryBody">
+    <nav id="toc" aria-label="Sections">
+      <ol>
+        <li><a href="#notes">Notes and half steps</a></li>
+        <li><a href="#scale">The scale and its degrees</a></li>
+        <li><a href="#intervals">Intervals</a></li>
+        <li><a href="#chords">Chord types</a></li>
+        <li><a href="#inkey">Chords in a key</a></li>
+        <li><a href="#progressions">Progressions</a></li>
+        <li><a href="#practice">Practice</a></li>
+      </ol>
+    </nav>
+
+    <main id="content">
+      <!-- 1 ---------------------------------------------------------------->
+      <section id="notes" class="lesson">
+        <h2><span class="secNum">1</span>Notes and half steps</h2>
+        <p>Western music uses 12 notes, then repeats them higher and lower. On a piano, those 12 are the
+          7 white keys and 5 black keys in each group. Moving from any key to the very next one, black or white,
+          is a <b>half step</b> (also called a semitone). Two half steps make a <b>whole step</b>.</p>
+        <p>The white keys are named with letters: C D E F G A B. A black key takes its name from a neighbour:
+          a <b>sharp (♯)</b> is a half step up, a <b>flat (♭)</b> a half step down. So the black key between C and D
+          is both C♯ and D♭. Same sound, two names; which name is used depends on the key you're in.</p>
+        <p>E–F and B–C have no black key between them, so they are already a half step apart.</p>
+        <div class="demoRow">
+          <button class="playBtn" id="playHalf">▶ Half step</button>
+          <button class="playBtn" id="playWhole">▶ Whole step</button>
+          <button class="playBtn" id="playChromatic">▶ All 12 notes from <span class="kRoot"></span></button>
+        </div>
+        <div id="chromaticRow" class="noteRow" aria-label="The 12 notes"></div>
+      </section>
+
+      <!-- 2 ---------------------------------------------------------------->
+      <section id="scale" class="lesson">
+        <h2><span class="secNum">2</span>The scale and its degrees</h2>
+        <p id="scaleIntro"></p>
+        <div id="stepPattern" aria-label="Step pattern"></div>
+        <p>Each note of the scale is a <b>degree</b>, numbered from 1. Musicians say “the 5th of C” to mean G,
+          the fifth note of the C scale. The last column is the interval from note 1 to that note, which is where
+          words like “major third” and “perfect fifth” come from (section 3 explains them).
+          Click a row to hear note 1 and then that note.</p>
+        <div class="demoRow"><button class="playBtn" id="playScale">▶ Play the scale up and down</button></div>
+        <table class="theoryTable clickRows" id="degreeTable">
+          <thead><tr><th>Degree</th><th>Note</th><th>Solfège</th><th>Name</th><th>From note 1</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- 3 ---------------------------------------------------------------->
+      <section id="intervals" class="lesson">
+        <h2><span class="secNum">3</span>Intervals</h2>
+        <p>An <b>interval</b> is the distance between two notes. Its name has two parts, a number and a quality,
+          as in <b>major third</b> or <b>perfect fifth</b>.</p>
+        <p><b>The number</b> comes from counting letter names, including both ends. From C to E is C D E: three
+          letters, so a third. From C to G is C D E F G: five letters, a fifth.</p>
+        <p><b>The quality</b> comes from counting half steps, because two thirds can be different sizes.
+          C to E is 4 half steps, a <span class="q q-major">major</span> third. C to E♭ is 3, a
+          <span class="q q-minor">minor</span> third. Here “major” means the larger size of that interval; it is
+          not the same thing as the major scale, though every note of a major scale is a major or perfect interval
+          above note 1.</p>
+        <p id="intervalExample" class="callout"></p>
+
+        <div id="ruler" role="list" aria-label="Every interval from the root"></div>
+        <div id="rulerLegend">
+          <span><i class="sw q-perfect"></i>Perfect</span>
+          <span><i class="sw q-major"></i>Major</span>
+          <span><i class="sw q-minor"></i>Minor</span>
+          <span><i class="sw q-tritone"></i>Tritone</span>
+        </div>
+
+        <h3>The qualities</h3>
+        <dl class="qualities">
+          <dt><span class="q q-perfect">Perfect</span></dt>
+          <dd>Unisons, 4ths, 5ths and octaves. They sound the most stable and blend almost into one sound,
+            so they come in only one standard size: there is no “major fifth”.</dd>
+          <dt><span class="q q-major">Major</span> and <span class="q q-minor">minor</span></dt>
+          <dd>2nds, 3rds, 6ths and 7ths come in two sizes. The minor one is a half step smaller than the major one.</dd>
+          <dt><span class="q q-tritone">Tritone</span></dt>
+          <dd>6 half steps, exactly half an octave. Spelled as an augmented 4th (C to F♯) or a diminished
+            5th (C to G♭). It is the most tense interval and wants to move.</dd>
+        </dl>
+        <p>Making a perfect interval a half step bigger makes it <b>augmented</b>; a half step smaller makes it
+          <b>diminished</b>. Beyond the octave, intervals keep counting: a 9th is an octave plus a 2nd.</p>
+
+        <h3>Every interval</h3>
+        <p>Each one plays the two notes one after the other, then together. A familiar tune that starts with the
+          interval makes it much easier to recognise and to sing.</p>
+        <table class="theoryTable clickRows" id="intervalTable">
+          <thead><tr><th>Half steps</th><th>Interval</th><th>Short</th><th>From <span class="kRoot"></span></th><th>Sounds like the start of</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- 4 ---------------------------------------------------------------->
+      <section id="chords" class="lesson">
+        <h2><span class="secNum">4</span>Chord types</h2>
+        <p>A <b>chord</b> is three or more notes played together. The basic chord, a <b>triad</b>, is built by
+          stacking two thirds: take a note, skip one scale note, take the next, skip, take the next. That gives
+          degrees 1, 3 and 5. The note it is built on is the <b>root</b> and gives the chord its name.</p>
+        <p>Whether each third is major or minor decides the type of chord:</p>
+        <div id="stackDemo"></div>
+        <p>Chord symbols are short: <b>C</b> alone means C major, <b>Cm</b> C minor, <b>C7</b> a dominant 7th on C.
+          The formula uses the degree numbers of the major scale, with ♭ or ♯ for notes that are lowered or raised.
+          Click a row to hear it.</p>
+        <table class="theoryTable clickRows" id="chordTable">
+          <thead><tr><th>Chord</th><th>Symbol</th><th>Formula</th><th>Built from</th><th>Notes</th><th>Sound</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </section>
+
+      <!-- 5 ---------------------------------------------------------------->
+      <section id="inkey" class="lesson">
+        <h2><span class="secNum">5</span>Chords in a key</h2>
+        <p>Build a triad on every degree of the scale, using only notes from that scale, and you get the seven
+          chords that belong to the key. They are named with <b>Roman numerals</b> for their degree:
+          upper case for major (IV), lower case for minor (ii), and ° for diminished (vii°).</p>
+        <p id="inkeyPattern"></p>
+        <div class="demoRow"><button class="playBtn" id="playInKey">▶ Play all seven</button></div>
+        <div id="chordTiles"></div>
+        <p>Because the pattern is the same in every key, numerals describe music without naming a key.
+          I–IV–V is C–F–G in C major and G–C–D in G major. Three chords do most of the work:
+          <b>I</b> is home, <b>V</b> pulls strongly back to home, and <b>IV</b> moves away from it.</p>
+      </section>
+
+      <!-- 6 ---------------------------------------------------------------->
+      <section id="progressions" class="lesson">
+        <h2><span class="secNum">6</span>Progressions</h2>
+        <p>A <b>progression</b> is a sequence of chords. A handful of them turn up in thousands of songs.
+          Change the key at the top and they move with it.</p>
+        <div id="progList"></div>
+      </section>
+
+      <!-- 7 ---------------------------------------------------------------->
+      <section id="practice" class="lesson">
+        <h2><span class="secNum">7</span>Practice</h2>
+        <p>Short questions to check what's sunk in. Scores count for this visit only.</p>
+        <div id="quizTypes" role="tablist" aria-label="Question type">
+          <button role="tab" data-type="ear">Interval by ear</button>
+          <button role="tab" data-type="name">Interval from notes</button>
+          <button role="tab" data-type="degree">Scale degrees</button>
+          <button role="tab" data-type="chord">Chords in a key</button>
+        </div>
+        <div id="quiz">
+          <div id="quizQuestion"></div>
+          <div id="quizTools"></div>
+          <div id="quizOptions"></div>
+          <div id="quizFeedback" aria-live="polite"></div>
+          <div id="quizFooter">
+            <span id="quizScore"></span>
+            <button id="quizNext" class="fileBtn">Next question</button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <footer id="dock">
+    <div id="dockReadout" aria-live="polite">Click two keys to see the interval between them.</div>
+    <div id="keyboardWrap"><div id="keyboard"></div></div>
+  </footer>
+
+  <script src="theory.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

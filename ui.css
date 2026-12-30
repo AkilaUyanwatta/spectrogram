@@ -1,0 +1,385 @@
+/* Shared design layer, loaded last on every page.
+   Identity: the dark "ink" the canvases draw on, plus the cyan→violet spectrum
+   from the app icon, used only for "where you are" (active tab) and "what to press"
+   (the primary action). Rounded type for notes, numbers and titles, like a tuner display. */
+
+:root {
+  --bg: #0b0d12;
+  --panel: #12151c;
+  --raised: #1a1f29;
+  --raised-hover: #222835;
+  --border: #262b36;
+  --border-strong: #353d4c;
+  --text: #e3e7ee;
+  --muted: #8a93a3;
+  --faint: #5f6878;
+  --accent: #4fc3f7;
+  --violet: #8a8cf7;
+  --spectrum: linear-gradient(90deg, #4fc3f7, #8a8cf7);
+  --rounded: ui-rounded, "SF Pro Rounded", "Nunito", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --tap: 34px;
+  font-family: var(--sans);
+  -webkit-text-size-adjust: 100%;
+  color-scheme: dark;
+}
+
+@media (pointer: coarse) {
+  :root { --tap: 44px; }
+}
+
+body {
+  height: 100vh;
+  height: 100dvh;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* ----- App navigation ----------------------------------------------------- */
+
+#appNav {
+  flex-shrink: 0;
+  display: flex;
+  align-items: stretch;
+  gap: 2px;
+  padding: 0 12px;
+  padding-top: env(safe-area-inset-top);
+  padding-left: max(12px, env(safe-area-inset-left));
+  padding-right: max(12px, env(safe-area-inset-right));
+  background: var(--bg);
+  border-bottom: 1px solid var(--border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+#appNav::-webkit-scrollbar { display: none; }
+
+#appNav a {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  text-decoration: none;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#appNav .brand {
+  font-family: var(--rounded);
+  font-weight: 700;
+  font-size: 15px;
+  color: var(--text);
+  padding: 0 18px 0 2px;
+  margin-right: 6px;
+  border-right: 1px solid var(--border);
+  margin-block: 10px;
+}
+#appNav .brand img { border-radius: 6px; display: block; }
+
+#appNav .tab {
+  position: relative;
+  padding: 0 12px;
+  height: 46px;
+  font-size: 13px;
+  font-weight: 500;
+}
+#appNav .tab svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex-shrink: 0;
+}
+#appNav .tab:hover { color: var(--text); }
+#appNav .tab[aria-current="page"] { color: var(--text); }
+#appNav .tab[aria-current="page"] svg { stroke: var(--accent); }
+/* The one place the spectrum shows up in the chrome: under the current tab. */
+#appNav .tab[aria-current="page"]::after {
+  content: '';
+  position: absolute;
+  left: 10px;
+  right: 10px;
+  bottom: -1px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--spectrum);
+}
+
+/* ----- Page toolbar --------------------------------------------------------- */
+
+#topbar {
+  gap: 10px 18px;
+  padding: 10px 16px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  border-bottom: 1px solid var(--border);
+}
+
+#topbar h1 {
+  font-family: var(--rounded);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+  margin-right: 4px;
+}
+
+#statusBar {
+  font-size: 12px;
+  line-height: 1.45;
+  color: var(--muted);
+  padding: 7px 16px;
+  padding-left: max(16px, env(safe-area-inset-left));
+}
+
+/* ----- Controls ------------------------------------------------------------- */
+
+.fileBtn, .playBtn, select, #transport button, .opt {
+  min-height: var(--tap);
+  font-family: inherit;
+}
+.fileBtn, .playBtn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  background: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  font-weight: 500;
+  padding: 0 14px;
+  cursor: pointer;
+  white-space: nowrap;
+  transition: background-color 0.12s, border-color 0.12s;
+}
+.fileBtn:hover:not(:disabled), .playBtn:hover { background: var(--raised-hover); border-color: var(--border-strong); }
+.fileBtn:disabled { opacity: 0.4; cursor: default; }
+
+/* The main thing to press on a page. */
+.fileBtn.primary {
+  background: var(--spectrum);
+  border-color: transparent;
+  color: #07111a;
+  font-weight: 650;
+}
+.fileBtn.primary:hover:not(:disabled) { background: var(--spectrum); border-color: transparent; filter: brightness(1.08); }
+.fileBtn.primary.recording {
+  background: rgba(255, 138, 134, 0.12);
+  border-color: #b3423f;
+  color: #ff8a86;
+}
+
+select {
+  background-color: var(--raised);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  color: var(--text);
+  font-size: 13px;
+  padding: 0 8px;
+}
+
+#transport button { width: var(--tap); height: var(--tap); border-radius: 8px; }
+
+.ctrlLabel { font-size: 12px; color: var(--muted); }
+
+input[type="checkbox"], input[type="range"] { accent-color: var(--accent); }
+input[type="checkbox"] { width: 16px; height: 16px; margin: 0; }
+
+button:focus-visible, a:focus-visible, select:focus-visible, label:focus-within,
+[tabindex]:focus-visible, input:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+.fileBtn:focus-within { outline-offset: 2px; }
+
+/* Rounded type wherever a note name or score is the point. */
+#liveNote, #scoreValue, .metric .mValue, .buildStats, #hubMain,
+#exploreCard h2, .lesson h2, #quizQuestion, #qPrompt, .tile .tName, .pName,
+.noteChip, .spNote, .rNote, #timeDisplay {
+  font-family: var(--rounded);
+}
+#wheel { font-family: var(--rounded); }
+
+/* Sentence case card titles instead of tracked capitals. */
+.cardTitle {
+  text-transform: none;
+  letter-spacing: 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text);
+}
+.card { border-radius: 10px; background: #0f1218; }
+
+/* Pills (circle modes, drills, quiz types) share one look. */
+#modeTabs button, #drillChips button, #quizTypes button {
+  min-height: 32px;
+  border-radius: 999px;
+  font-family: inherit;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition-duration: 0.01ms !important; animation-duration: 0.01ms !important; scroll-behavior: auto !important; }
+}
+
+/* =============================================================================
+   Phones and narrow windows
+   ============================================================================= */
+
+@media (max-width: 720px) {
+  /* The app nav becomes a bottom tab bar (last item in the column). */
+  #appNav {
+    order: 99;
+    justify-content: space-around;
+    gap: 0;
+    padding: 0 4px;
+    padding-bottom: env(safe-area-inset-bottom);
+    padding-left: max(4px, env(safe-area-inset-left));
+    padding-right: max(4px, env(safe-area-inset-right));
+    border-bottom: none;
+    border-top: 1px solid var(--border);
+    background: rgba(11, 13, 18, 0.96);
+  }
+  #appNav .brand { display: none; }
+  #appNav .tab {
+    flex: 1 1 0;
+    min-width: 0;
+    flex-direction: column;
+    justify-content: center;
+    gap: 3px;
+    height: 56px;
+    padding: 0 2px;
+    font-size: 10.5px;
+  }
+  #appNav .tab svg { width: 21px; height: 21px; }
+  #appNav .tab[aria-current="page"]::after { top: 0; bottom: auto; left: 28%; right: 28%; }
+
+  #topbar {
+    padding-top: max(10px, env(safe-area-inset-top));
+    gap: 8px 10px;
+  }
+  #topbar h1 { font-size: 20px; width: 100%; }
+
+  /* Stop iOS zooming in when a select gets focus. */
+  select { font-size: 16px; max-width: 100%; }
+
+  #statusBar { padding: 6px 16px; font-size: 12px; min-height: 0; }
+}
+
+/* ----- Player ---------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .page-player #fileControls { flex: 1 1 100%; min-width: 0; }
+  .page-player #fileName { flex: 1; min-width: 0; max-width: none; }
+  .page-player #transport { margin-left: 0; flex: 1 1 100%; }
+  .page-player #timeDisplay { margin-left: auto; min-width: 0; }
+  .page-player #shortcutsHint { display: none; }
+  .page-player #overviewSection { padding: 8px 16px 10px; }
+  .page-player #overviewCanvas { height: 52px; }
+}
+@media (pointer: coarse) {
+  .page-player #shortcutsHint { display: none; }
+}
+
+/* ----- Live mic --------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .page-mic #micControls { flex-wrap: wrap; flex: 1 1 100%; }
+  .page-mic #startBtn { flex: 1 1 auto; }
+  .page-mic #freezeBtn { flex: 1 1 auto; }
+  .page-mic #deviceSelect { flex: 1 1 100%; max-width: none; }
+  .page-mic #micControls > .ctrlLabel { flex: 1 1 100%; }
+  .page-mic #lowSelect, .page-mic #highSelect { flex: 1; min-width: 0; max-width: none; }
+  .page-mic #levelWrap { flex: 1 1 100%; }
+  .page-mic #levelOuter { flex: 1; width: auto; }
+  .page-mic #sliders { flex-wrap: wrap; gap: 8px 16px; flex: 1 1 100%; }
+  .page-mic #sliders .ctrlLabel { flex: 1 1 40%; }
+  .page-mic #sliders input[type="range"] { flex: 1; width: auto; min-width: 60px; }
+  .page-mic #scaleText { display: block; margin-left: 0; }
+  .page-mic #micCanvas { touch-action: none; }
+}
+
+/* ----- Training --------------------------------------------------------------- */
+
+.page-train #sidePanel { width: 320px; }
+
+@media (max-width: 900px) {
+  .page-train #trainBody { flex-direction: column; overflow-y: auto; }
+  .page-train #trainBody #stage { flex: none; height: 46vh; min-height: 240px; }
+  .page-train #sidePanel {
+    width: auto;
+    border-left: none;
+    border-top: 1px solid var(--border);
+    overflow: visible;
+  }
+}
+@media (max-width: 720px) {
+  .page-train #trainControls { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .page-train #trainControls > .ctrlLabel:nth-child(-n+2) { flex-direction: column; align-items: stretch; gap: 4px; }
+  .page-train #trainControls select { width: 100%; max-width: none; }
+  .page-train #runBtn { grid-column: 1 / -1; min-height: 48px; font-size: 15px; }
+  .page-train #trainBody #stage { height: 40vh; }
+  .page-train #sidePanel { padding: 12px 12px 20px; }
+  /* Live pitch reads as one compact row on a phone. */
+  .page-train #liveCard { display: flex; flex-wrap: wrap; align-items: baseline; column-gap: 12px; }
+  .page-train #liveCard .cardTitle, .page-train #needleOuter, .page-train .needleScale, .page-train #liveTarget { flex: 1 1 100%; }
+  .page-train #liveNote { font-size: 40px; }
+  .page-train #liveHz { margin: 0; }
+  .page-train #needleOuter { margin-top: 10px; }
+}
+
+/* ----- Theory ----------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .page-theory #theoryControls { flex: 1 1 100%; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+  .page-theory #theoryControls .ctrlLabel { min-width: 0; }
+  .page-theory #theoryControls select { width: 100%; }
+  .page-theory #theoryControls .ctrlLabel:nth-child(3) { grid-column: 1 / 2; }
+  .page-theory #statusBar { display: none; }
+  .page-theory #content { padding: 0 16px 40px; }
+  .page-theory .lesson { padding: 26px 0 30px; }
+  .page-theory .lesson h2 { font-size: 22px; }
+  .page-theory .lesson p, .page-theory .lesson dd { font-size: 15px; line-height: 1.6; }
+  .page-theory .demoRow .playBtn { flex: 1 1 auto; }
+
+  /* Wide tables scroll sideways inside their own box instead of the page. */
+  .page-theory .theoryTable { display: block; overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .page-theory .theoryTable td.big { white-space: nowrap; }
+  /* Drop the least needed columns. */
+  .page-theory #degreeTable th:nth-child(3), .page-theory #degreeTable td:nth-child(3),
+  .page-theory #intervalTable th:nth-child(3), .page-theory #intervalTable td:nth-child(3),
+  .page-theory #chordTable th:nth-child(4), .page-theory #chordTable td:nth-child(4) { display: none; }
+
+  .page-theory #quiz { padding: 16px; }
+  .page-theory #quizOptions { grid-template-columns: 1fr 1fr; }
+  .page-theory .opt { min-height: 48px; }
+
+  .page-theory #dock { padding: 6px 0 8px; }
+  .page-theory #dockReadout { padding: 0 16px; font-size: 12px; min-height: 18px; margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .page-theory #keyboard { height: 74px; min-width: 620px; }
+  .page-theory #keyboardWrap { padding: 0 8px; scrollbar-width: none; }
+  .page-theory #keyboardWrap::-webkit-scrollbar { display: none; }
+}
+
+/* ----- Circle of fifths ------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .page-circle #circleBody #stage { height: auto; aspect-ratio: 1 / 1; max-height: 62vh; padding: 10px; }
+}
+@media (max-width: 720px) {
+  .page-circle #modeTabs { flex: 1 1 100%; overflow-x: auto; scrollbar-width: none; }
+  .page-circle #modeTabs::-webkit-scrollbar { display: none; }
+  .page-circle #modeTabs button { flex: 1 0 auto; }
+  .page-circle #statusBar { display: none; }
+  .page-circle #circleBody #stage { max-height: 54vh; padding: 6px; }
+  .page-circle #panel { padding: 14px 16px 24px; }
+  /* In practice the question sits above the drill list, so it's next to the wheel. */
+  .page-circle .pane[data-pane="practice"]:not([hidden]) { display: flex; flex-direction: column; }
+  .page-circle #qCard { order: -1; margin: 0 0 14px; }
+  .page-circle #drillChips { flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+  .page-circle #drillChips::-webkit-scrollbar { display: none; }
+  .page-circle #drillChips button { flex: 0 0 auto; }
+  .page-circle .opt { min-height: 46px; }
+  .page-circle .chordRow { gap: 3px; }
+  .page-circle .chordBtn { padding: 8px 0; }
+}

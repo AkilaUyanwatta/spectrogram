@@ -1,0 +1,141 @@
+/* Voice training page. Builds on style.css + mic.css. */
+
+#trainControls {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+#runBtn { white-space: nowrap; }
+#runBtn.recording { border-color: #b3423f; color: #ff8a86; }
+
+#pageNav { margin-left: auto; display: flex; gap: 14px; }
+#pageNav a { font-size: 12px; color: var(--muted); text-decoration: none; }
+#pageNav a:hover { color: var(--accent); }
+
+#trainBody {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+}
+
+#trainBody #stage { flex: 1; }
+
+#laneCanvas { width: 100%; height: 100%; display: block; }
+
+#sidePanel {
+  width: 300px;
+  flex-shrink: 0;
+  overflow-y: auto;
+  background: var(--panel);
+  border-left: 1px solid var(--border);
+  padding: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #0f1218;
+}
+.card[hidden] { display: none; }
+
+.cardTitle {
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.06em;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+#liveNote {
+  font-size: 34px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  line-height: 1.1;
+}
+#liveHz { font-size: 12px; color: var(--muted); margin-bottom: 10px; font-variant-numeric: tabular-nums; }
+
+#needleOuter {
+  position: relative;
+  height: 10px;
+  background: #1c212b;
+  border-radius: 5px;
+}
+#needleZone {
+  position: absolute;
+  left: 40%;
+  width: 20%;
+  top: 0;
+  bottom: 0;
+  background: rgba(102, 187, 106, 0.25);
+}
+#needle {
+  position: absolute;
+  top: -3px;
+  width: 3px;
+  height: 16px;
+  margin-left: -1.5px;
+  left: 50%;
+  border-radius: 2px;
+  background: var(--muted);
+  opacity: 0.3;
+}
+.needleScale {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: #5c6675;
+  margin-top: 4px;
+}
+#liveTarget { font-size: 12px; margin-top: 8px; color: var(--accent); min-height: 16px; }
+
+#scoreRow { display: flex; align-items: baseline; gap: 10px; margin-bottom: 10px; }
+#scoreValue { font-size: 44px; font-weight: 700; font-variant-numeric: tabular-nums; line-height: 1; }
+#scoreGrade { font-size: 13px; color: var(--muted); }
+
+#metricGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-bottom: 10px;
+}
+.metric { background: #161a22; border-radius: 6px; padding: 6px 8px; }
+.metric .mLabel { font-size: 10px; color: var(--muted); }
+.metric .mValue { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+#noteChips { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; }
+.chip {
+  font-size: 11px;
+  padding: 3px 6px;
+  border-radius: 4px;
+  background: #161a22;
+  border-left: 3px solid var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+#tipText { font-size: 12px; color: var(--text); line-height: 1.4; }
+
+#historyExName { text-transform: none; letter-spacing: 0; color: var(--text); }
+#historyStats { font-size: 12px; color: var(--muted); margin-bottom: 6px; font-variant-numeric: tabular-nums; }
+#historyStats b { color: var(--text); }
+#historyCanvas { width: 100%; height: 90px; display: block; }
+
+.linkBtn {
+  margin-top: 6px;
+  background: none;
+  border: none;
+  padding: 0;
+  font-size: 11px;
+  color: #5c6675;
+  cursor: pointer;
+}
+.linkBtn:hover { color: #ff8a86; }
+
+#howCard p { font-size: 12px; color: var(--muted); margin: 0 0 6px; line-height: 1.4; }
+#howCard b { color: var(--text); font-weight: 600; }
+
+#statusText.error { color: #ff8a86; }

@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Live Mic Spectrogram</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spectrogram">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="mic.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page-mic">
+  <nav id="appNav" aria-label="Sections of the app">
+    <a class="brand" href="train.html"><img src="icons/favicon-32.png" alt="" width="22" height="22"><span>Spectrogram</span></a>
+    <a class="tab" href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg><span>Train</span></a>
+    <a class="tab" href="theory.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Theory</span></a>
+    <a class="tab" href="circle.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5"/></svg><span>Circle</span></a>
+    <a class="tab" href="mic.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Live mic</span></a>
+    <a class="tab" href="index.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16"/><path d="M16 8l5 4-5 4z"/></svg><span>Player</span></a>
+  </nav>
+  <header id="topbar">
+    <h1>Live Mic Spectrogram</h1>
+
+    <div id="micControls">
+      <button id="startBtn" class="fileBtn primary">● Start mic</button>
+      <button id="freezeBtn" class="fileBtn" disabled>❚❚ Freeze</button>
+      <select id="deviceSelect" title="Input device">
+        <option value="">Default input</option>
+      </select>
+      <span class="ctrlLabel">Axis
+        <select id="lowSelect" title="Lowest note on the vertical axis"></select>
+        <span class="axisDash">–</span>
+        <select id="highSelect" title="Highest note on the vertical axis"></select>
+      </span>
+    </div>
+
+    <div id="levelWrap" title="Input level (RMS)">
+      <span class="ctrlLabel">Level</span>
+      <div id="levelOuter"><div id="levelInner"></div></div>
+    </div>
+
+    <div id="sliders">
+      <label class="ctrlLabel" title="Let the color scale chase the loudest recent sound. Off = fixed scale, so quiet stays dark."><input type="checkbox" id="autoLevel"> Auto</label>
+      <label class="ctrlLabel">Gain<input type="range" id="gainSlider" min="-20" max="40" step="1" value="0"></label>
+      <label class="ctrlLabel">Range<input type="range" id="rangeSlider" min="30" max="100" step="5" value="70"></label>
+    </div>
+  </header>
+
+  <div id="statusBar"><span id="statusText">Press “Start mic” to begin.</span><span id="scaleText"></span></div>
+
+  <main id="stage">
+    <canvas id="micCanvas"></canvas>
+    <div id="hint">Microphone is off</div>
+  </main>
+
+  <script src="mic.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

@@ -1,0 +1,499 @@
+/* Music theory page. Builds on style.css + mic.css. */
+
+:root {
+  /* One colour per interval / chord quality, used the same way everywhere. */
+  --q-perfect: #8bd17c;
+  --q-major: #4fc3f7;
+  --q-minor: #f0b45a;
+  --q-dim: #ff8a86;
+  --q-aug: #c39bf5;
+  --row-hover: #161a22;
+}
+
+.srOnly {
+  position: absolute; width: 1px; height: 1px; overflow: hidden;
+  clip: rect(0 0 0 0); white-space: nowrap;
+}
+
+#theoryControls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+
+#pageNav { margin-left: auto; display: flex; gap: 14px; }
+#pageNav a { font-size: 12px; color: var(--muted); text-decoration: none; }
+#pageNav a:hover { color: var(--accent); }
+
+button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [tabindex]:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+/* ----- Layout ------------------------------------------------------------ */
+
+#theoryBody { flex: 1; min-height: 0; display: flex; }
+
+#toc {
+  width: 210px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border);
+  background: var(--panel);
+  padding: 22px 12px;
+  overflow-y: auto;
+}
+#toc ol { list-style: none; margin: 0; padding: 0; counter-reset: sec; }
+#toc li { counter-increment: sec; }
+#toc a {
+  display: flex;
+  gap: 10px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  font-size: 13px;
+  color: var(--muted);
+  text-decoration: none;
+}
+#toc a::before {
+  content: counter(sec);
+  width: 14px;
+  color: #5c6675;
+  font-variant-numeric: tabular-nums;
+}
+#toc a:hover { color: var(--text); background: #1a1e27; }
+#toc a.current { color: var(--text); background: #1a1e27; }
+#toc a.current::before { color: var(--accent); }
+
+#content {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 8px 40px 80px;
+  scroll-behavior: smooth;
+}
+@media (prefers-reduced-motion: reduce) { #content { scroll-behavior: auto; } }
+
+.lesson {
+  max-width: 760px;
+  padding: 34px 0 40px;
+  border-bottom: 1px solid var(--border);
+}
+.lesson:last-child { border-bottom: none; }
+
+.lesson h2 {
+  font-size: 24px;
+  font-weight: 650;
+  letter-spacing: -0.01em;
+  margin: 0 0 16px;
+  display: flex;
+  align-items: baseline;
+  gap: 14px;
+}
+.secNum {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+.lesson h3 { font-size: 16px; font-weight: 600; margin: 30px 0 10px; }
+
+.lesson p, .lesson dd {
+  font-size: 15px;
+  line-height: 1.65;
+  color: #b9c0cb;
+  max-width: 68ch;
+  margin: 0 0 14px;
+}
+.lesson b { color: var(--text); font-weight: 600; }
+
+.callout {
+  border-left: 3px solid var(--accent);
+  padding: 8px 14px;
+  background: #10141b;
+  border-radius: 0 6px 6px 0;
+}
+.callout b { font-size: 16px; }
+.callout .demoRow { margin: 10px 0 2px; }
+
+/* Quality text tags and swatches */
+.q { font-weight: 600; }
+.q-perfect { color: var(--q-perfect); }
+.q-major { color: var(--q-major); }
+.q-minor { color: var(--q-minor); }
+.q-dim, .q-tritone { color: var(--q-dim); }
+.q-aug { color: var(--q-aug); }
+
+/* ----- Buttons ----------------------------------------------------------- */
+
+.demoRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
+
+.playBtn {
+  background: #1c212b;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 7px 12px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 13px;
+}
+.playBtn:hover { background: #232936; border-color: #36404f; }
+.playBtn.playing { border-color: var(--accent); color: var(--accent); }
+
+/* ----- Section 1: chromatic row ----------------------------------------- */
+
+.noteRow { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 4px; }
+@media (max-width: 700px) { .noteRow { grid-template-columns: repeat(6, 1fr); } }
+.noteChip {
+  min-width: 0;
+  white-space: nowrap;
+  padding: 8px 6px;
+  text-align: center;
+  font-size: 13px;
+  font-weight: 600;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #10141b;
+  color: var(--text);
+  cursor: pointer;
+}
+.noteChip small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-top: 2px; }
+.noteChip.black { background: #07080b; }
+.noteChip:hover { border-color: #36404f; }
+.noteChip.lit, .playBtn.lit { border-color: var(--accent); color: var(--accent); }
+
+/* ----- Section 2: step pattern ------------------------------------------ */
+
+#stepPattern {
+  display: flex;
+  align-items: center;
+  margin: 8px 0 22px;
+  overflow-x: auto;
+  padding-bottom: 4px;
+}
+.spNote {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #36404f;
+  background: #10141b;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
+  color: var(--text);
+}
+.spNote.tonic { border-color: var(--accent); color: var(--accent); }
+.spNote.lit { background: var(--accent); color: #06121a; border-color: var(--accent); }
+/* The gap's width shows its size: a whole step is twice a half step. */
+.spGap {
+  flex-shrink: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  font-size: 11px;
+  color: var(--muted);
+}
+.spGap::after { content: ''; display: block; height: 2px; width: 100%; background: #36404f; margin-top: 4px; }
+.spGap.w { width: 52px; }
+.spGap.h { width: 26px; color: var(--q-minor); }
+.spGap.h::after { background: var(--q-minor); }
+.spGap.ah { width: 78px; color: var(--q-aug); }
+
+/* ----- Tables ------------------------------------------------------------ */
+
+.theoryTable {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 14px;
+  margin: 4px 0 8px;
+}
+.theoryTable th {
+  text-align: left;
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--muted);
+  padding: 6px 10px;
+  border-bottom: 1px solid var(--border);
+}
+.theoryTable td {
+  padding: 9px 10px;
+  border-bottom: 1px solid #1a1e27;
+  color: #c4cad4;
+  vertical-align: top;
+}
+.theoryTable td.big { font-size: 15px; font-weight: 600; color: var(--text); }
+.theoryTable td.num { font-variant-numeric: tabular-nums; color: var(--muted); }
+.theoryTable td.muted { color: var(--muted); }
+.clickRows tbody tr { cursor: pointer; }
+.clickRows tbody tr:hover, .clickRows tbody tr.lit { background: var(--row-hover); }
+.clickRows tbody tr.lit td:first-child { box-shadow: inset 3px 0 0 var(--accent); }
+
+/* ----- Section 3: ruler -------------------------------------------------- */
+
+#ruler {
+  display: grid;
+  grid-template-columns: repeat(13, minmax(46px, 1fr));
+  margin: 26px 0 8px;
+  overflow-x: auto;
+}
+.rCell {
+  position: relative;
+  padding: 28px 2px 10px;
+  text-align: center;
+  cursor: pointer;
+  border: none;
+  background: none;
+  color: var(--text);
+  font: inherit;
+  border-top: 2px solid #36404f;
+}
+/* Tick marking the half step on the ruler line */
+.rCell::before {
+  content: '';
+  position: absolute;
+  top: -2px;
+  left: 50%;
+  width: 2px;
+  height: 12px;
+  margin-left: -1px;
+  background: #36404f;
+}
+.rCell .rSemi {
+  position: absolute;
+  top: 12px;
+  left: 0;
+  right: 0;
+  font-size: 10px;
+  color: #5c6675;
+  font-variant-numeric: tabular-nums;
+}
+.rCell .rNote { display: block; font-size: 17px; font-weight: 650; }
+.rCell .rShort { display: block; font-size: 12px; font-weight: 600; margin-top: 4px; }
+.rCell .rDot {
+  display: block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  margin: 8px auto 0;
+  background: transparent;
+}
+.rCell.inScale .rDot { background: #5c6675; }
+.rCell.q-perfect::before { background: var(--q-perfect); }
+.rCell.q-major::before { background: var(--q-major); }
+.rCell.q-minor::before { background: var(--q-minor); }
+.rCell.q-tritone::before { background: var(--q-dim); }
+.rCell .rNote { color: var(--text); }
+.rCell:hover, .rCell.lit { background: #141922; border-radius: 0 0 6px 6px; }
+.rCell.lit::before { height: 18px; }
+
+#rulerLegend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+#rulerLegend span { display: flex; align-items: center; gap: 6px; }
+.sw { width: 10px; height: 10px; border-radius: 2px; display: inline-block; }
+.sw.q-perfect { background: var(--q-perfect); }
+.sw.q-major { background: var(--q-major); }
+.sw.q-minor { background: var(--q-minor); }
+.sw.q-tritone { background: var(--q-dim); }
+#rulerLegend .scaleKey { margin-left: auto; }
+#rulerLegend .dotKey { width: 8px; height: 8px; border-radius: 50%; background: #5c6675; display: inline-block; }
+
+.qualities { margin: 0 0 14px; }
+.qualities dt { font-size: 15px; margin-top: 12px; }
+.qualities dd { margin: 4px 0 0; }
+
+/* ----- Section 4: stacking thirds --------------------------------------- */
+
+#stackDemo { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; margin: 6px 0 22px; }
+.stack {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 12px;
+  background: #10141b;
+  cursor: pointer;
+  text-align: left;
+  color: var(--text);
+  font: inherit;
+}
+.stack:hover, .stack.lit { border-color: #36404f; background: #141922; }
+.stack .sName { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
+/* Notes bottom to top, with the third between each pair */
+.stack .sCol { display: flex; flex-direction: column-reverse; gap: 2px; }
+.stack .sNote { font-size: 15px; font-weight: 650; }
+.stack .sGap { font-size: 11px; padding-left: 14px; font-weight: 600; }
+
+/* ----- Section 5: chord tiles ------------------------------------------- */
+
+#chordTiles { display: grid; grid-template-columns: repeat(7, minmax(84px, 1fr)); gap: 6px; margin: 8px 0 22px; }
+.tile {
+  border: 1px solid var(--border);
+  border-top: 3px solid var(--muted);
+  border-radius: 6px;
+  padding: 10px 8px 12px;
+  background: #10141b;
+  cursor: pointer;
+  text-align: center;
+  color: var(--text);
+  font: inherit;
+}
+.tile.q-major { border-top-color: var(--q-major); }
+.tile.q-minor { border-top-color: var(--q-minor); }
+.tile.q-dim { border-top-color: var(--q-dim); }
+.tile.q-aug { border-top-color: var(--q-aug); }
+.tile:hover { background: #141922; }
+.tile.lit { background: #18202b; border-color: var(--accent); }
+.tile .tNum { font-size: 22px; font-weight: 650; font-family: Georgia, "Times New Roman", serif; }
+.tile .tName { font-size: 15px; font-weight: 600; margin-top: 4px; }
+.tile .tNotes { font-size: 11px; color: var(--muted); margin-top: 4px; }
+.tile .tRole { font-size: 10px; color: #5c6675; margin-top: 6px; min-height: 12px; }
+
+/* ----- Section 6: progressions ------------------------------------------ */
+
+.prog {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 4px 16px;
+  align-items: center;
+  padding: 14px 0;
+  border-bottom: 1px solid #1a1e27;
+}
+.prog:last-child { border-bottom: none; }
+.prog .playBtn { grid-row: span 2; align-self: start; }
+.prog .pChords { display: flex; flex-wrap: wrap; gap: 6px; }
+.pChord {
+  min-width: 64px;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: #10141b;
+  text-align: center;
+}
+.pChord .pNum { display: block; font-size: 11px; color: var(--muted); font-family: Georgia, serif; }
+.pChord .pName { display: block; font-size: 15px; font-weight: 600; }
+.pChord.lit { border-color: var(--accent); background: #18202b; }
+.pChord.lit .pName { color: var(--accent); }
+.prog .pNote { font-size: 13px; color: var(--muted); margin: 0; }
+
+/* ----- Section 7: quiz --------------------------------------------------- */
+
+#quizTypes { display: flex; flex-wrap: wrap; gap: 4px; margin: 10px 0 14px; }
+#quizTypes button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 12px;
+  border-radius: 16px;
+  font-size: 13px;
+  cursor: pointer;
+}
+#quizTypes button:hover { color: var(--text); }
+#quizTypes button[aria-selected="true"] { color: #06121a; background: var(--accent); border-color: var(--accent); }
+
+#quiz {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background: #10141b;
+  padding: 20px 22px;
+}
+#quizQuestion { font-size: 19px; font-weight: 600; margin-bottom: 12px; line-height: 1.35; }
+#quizTools { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 12px; }
+#quizTools:empty { display: none; }
+#quizTools label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
+#quizOptions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
+.opt {
+  background: #1c212b;
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 10px;
+  border-radius: 6px;
+  cursor: pointer;
+  font-size: 14px;
+  text-align: center;
+}
+.opt:hover:not(:disabled) { background: #232936; }
+.opt:disabled { cursor: default; opacity: 0.55; }
+.opt.right { border-color: var(--q-perfect); color: var(--q-perfect); opacity: 1; background: rgba(139, 209, 124, 0.08); }
+.opt.wrong { border-color: var(--q-dim); color: var(--q-dim); opacity: 1; background: rgba(255, 138, 134, 0.08); }
+#quizFeedback { min-height: 22px; margin-top: 14px; font-size: 14px; color: #b9c0cb; line-height: 1.5; }
+#quizFeedback .ok { color: var(--q-perfect); font-weight: 600; }
+#quizFeedback .no { color: var(--q-dim); font-weight: 600; }
+#quizFooter { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
+#quizScore { font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
+
+/* ----- Keyboard dock ----------------------------------------------------- */
+
+#dock {
+  flex-shrink: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 8px 16px 12px;
+}
+#dockReadout {
+  font-size: 13px;
+  color: var(--muted);
+  min-height: 20px;
+  margin-bottom: 6px;
+}
+#dockReadout b { color: var(--text); font-weight: 600; }
+#keyboardWrap { overflow-x: auto; }
+#keyboard {
+  --white: calc(100% / 22);
+  position: relative;
+  height: 96px;
+  min-width: 700px;
+  display: flex;
+  user-select: none;
+  touch-action: manipulation;
+}
+.wk, .bk { border: none; padding: 0; cursor: pointer; font: inherit; }
+.wk {
+  flex: 1;
+  margin-right: 2px;
+  background: #d9dee6;
+  border-radius: 0 0 5px 5px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: center;
+  padding-bottom: 6px;
+  font-size: 10px;
+  color: #6b7380;
+}
+.wk:last-child { margin-right: 0; }
+.bk {
+  position: absolute;
+  top: 0;
+  width: calc(var(--white) * 0.6);
+  height: 58%;
+  background: #1a1e26;
+  border: 1px solid #2c323d;
+  border-top: none;
+  border-radius: 0 0 4px 4px;
+  z-index: 2;
+}
+/* Notes that belong to the current key */
+.wk .kDot, .bk .kDot {
+  width: 6px; height: 6px; border-radius: 50%; margin-bottom: 4px;
+  background: transparent;
+}
+.wk.inScale .kDot { background: #8a93a3; }
+.bk.inScale .kDot { background: #5c6675; position: absolute; bottom: 6px; left: 50%; margin-left: -3px; }
+.wk.tonic .kDot, .bk.tonic .kDot { background: var(--accent); }
+.wk.lit { background: var(--accent); color: #06121a; }
+.bk.lit { background: var(--accent); border-color: var(--accent); }
+.wk:hover { background: #eef1f5; }
+.wk.lit:hover { background: var(--accent); }
+.bk:hover { background: #262b36; }
+.bk.lit:hover { background: var(--accent); }
+
+/* ----- Small screens ----------------------------------------------------- */
+
+@media (max-width: 900px) {
+  #toc { display: none; }
+  #content { padding: 0 18px 60px; }
+  #chordTiles { grid-template-columns: repeat(4, 1fr); }
+  #pageNav { margin-left: 0; }
+}
+@media (max-width: 560px) {
+  #chordTiles { grid-template-columns: repeat(2, 1fr); }
+  #ruler { grid-template-columns: repeat(13, 46px); }
+  .theoryTable { font-size: 13px; }
+  .theoryTable th, .theoryTable td { padding: 7px 6px; }
+}
