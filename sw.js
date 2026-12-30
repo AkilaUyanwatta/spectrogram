@@ -1,8 +1,8 @@
 // Offline cache for the app. Bump VERSION when files change so old caches are cleared.
-const VERSION = 'v5';
+const VERSION = 'v6';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
-  './', 'index.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
+  './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
   'style.css', 'mic.css', 'train.css', 'theory.css', 'circle.css', 'ui.css',
   'app.js', 'mic.js', 'train.js', 'theory.js', 'circle.js', 'pwa.js',
   'manifest.webmanifest',
@@ -41,7 +41,7 @@ self.addEventListener('fetch', (e) => {
         return cached;
       }
       const res = await network;
-      return res || (req.mode === 'navigate' ? cache.match('theory.html') : Response.error());
+      return res || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
     })
   );
 });

@@ -1,0 +1,63 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Spectrogram Player</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spectrogram">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page-player">
+  <nav id="appNav" aria-label="Sections of the app">
+    <a class="brand" href="./"><img src="icons/favicon-32.png" alt="" width="22" height="22"><span>Spectrogram</span></a>
+    <a class="tab" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Theory</span></a>
+    <a class="tab" href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg><span>Train</span></a>
+    <a class="tab" href="circle.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5"/></svg><span>Circle</span></a>
+    <a class="tab" href="mic.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Live pitch</span></a>
+    <a class="tab" href="spectro.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16"/><path d="M16 8l5 4-5 4z"/></svg><span>Spectro</span></a>
+  </nav>
+  <header id="topbar">
+    <h1>Spectrogram Player</h1>
+
+    <div id="fileControls">
+      <label class="fileBtn primary" for="fileInput">Open audio file</label>
+      <input type="file" id="fileInput" accept="audio/mpeg,audio/mp3,audio/wav,audio/wave,audio/x-wav,.mp3,.wav">
+      <span id="fileName">No file loaded</span>
+    </div>
+
+    <div id="transport">
+      <button id="playBtn" disabled title="Play">▶</button>
+      <button id="stopBtn" disabled title="Stop">■</button>
+      <span id="timeDisplay">0:00 / 0:00</span>
+    </div>
+
+    <span id="shortcutsHint">Space: play/pause &nbsp;·&nbsp; ←/→: −5s/+5s</span>
+  </header>
+
+  <div id="progressWrap" hidden>
+    <div id="progressLabel">Analyzing audio…</div>
+    <div id="progressBarOuter"><div id="progressBarInner"></div></div>
+  </div>
+
+  <main id="stage">
+    <canvas id="mainCanvas"></canvas>
+    <div id="hint">Load an audio file to begin</div>
+  </main>
+
+  <section id="overviewSection">
+    <div id="overviewLabel">Full track: click or tap to jump there</div>
+    <canvas id="overviewCanvas"></canvas>
+  </section>
+
+  <script src="app.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

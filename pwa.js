@@ -5,15 +5,17 @@ if ('serviceWorker' in navigator) {
   });
 }
 
-// First visit only: the other tabs hop one after another, left to right like a
-// rising scale, so it's clear the app has more than the page you landed on.
+// Whenever the app is opened or refreshed (not when moving between its own tabs),
+// the other tabs hop one after another, left to right like a rising scale, so it's
+// clear the app has more than the page you landed on.
 (function introduceTabs() {
-  const KEY = 'ui.tabsIntroduced.v1';
-  try {
-    if (localStorage.getItem(KEY)) return;
-    localStorage.setItem(KEY, '1');
-  } catch (e) { return; }
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  const nav = performance.getEntriesByType('navigation')[0];
+  const type = nav ? nav.type : 'navigate';
+  if (type === 'back_forward') return;
+  const appBase = location.href.replace(/[^/]*([?#].*)?$/, '');
+  const fromOwnTab = type === 'navigate' && document.referrer.startsWith(appBase);
+  if (fromOwnTab) return;
   const start = () => {
     const tabs = [...document.querySelectorAll('#appNav .tab:not([aria-current="page"])')];
     tabs.forEach((tab, i) => {
