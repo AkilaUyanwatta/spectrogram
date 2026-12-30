@@ -1,5 +1,5 @@
 // Offline cache for the app. Bump VERSION when files change so old caches are cleared.
-const VERSION = 'v4';
+const VERSION = 'v5';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
   './', 'index.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
