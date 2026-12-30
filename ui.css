@@ -163,8 +163,8 @@ body {
   color: #07111a;
   font-weight: 650;
 }
-.fileBtn.primary:hover:not(:disabled) { background: var(--spectrum); border-color: transparent; filter: brightness(1.08); }
-.fileBtn.primary.recording {
+.fileBtn.primary:hover:not(:disabled):not(.recording) { background: var(--spectrum); border-color: transparent; filter: brightness(1.08); }
+.fileBtn.primary.recording, .fileBtn.primary.recording:hover {
   background: rgba(255, 138, 134, 0.12);
   border-color: #b3423f;
   color: #ff8a86;

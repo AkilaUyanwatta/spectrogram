@@ -32,7 +32,11 @@ Learn the circle of fifths well enough to use it, not just recite it.
 </p>
 
 ### Live pitch
-A real-time spectrogram of your microphone on a musical note axis, so you can see the pitches and overtones you're producing. Freeze the view, pick the note range, and adjust gain and contrast.
+A real-time spectrogram of your microphone on a musical note axis, so you can see the pitches and overtones you're producing. Freeze the view, pick the note range, and adjust gain and contrast. Your pitch is traced over the spectrogram as a line coloured by how in tune it is, with the exact note, frequency and cents at the live end.
+
+<p align="center">
+  <img src="docs/live-pitch-phone.png" alt="Live pitch on a phone: a sung melody traced over the spectrogram, currently on B3 at 246.9 Hz" width="320">
+</p>
 
 ### Spectro
 Open an MP3 or WAV file and see its spectrogram as it plays, with an overview of the whole track to jump around in. Space plays and pauses; the arrow keys skip 5 seconds. Files are read on your device and never uploaded.
