@@ -3,7 +3,7 @@
   "short_name": "Spectrogram",
   "description": "Spectrogram player, live mic, voice training, music theory and circle of fifths practice.",
   "id": "./",
-  "start_url": "./train.html",
+  "start_url": "./theory.html",
   "scope": "./",
   "display": "standalone",
   "background_color": "#0b0d12",
@@ -14,9 +14,9 @@
     { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
   ],
   "shortcuts": [
-    { "name": "Live mic", "url": "./mic.html" },
-    { "name": "File player", "url": "./index.html" },
-    { "name": "Music theory", "url": "./theory.html" },
-    { "name": "Circle of fifths", "url": "./circle.html" }
+    { "name": "Voice training", "url": "./train.html" },
+    { "name": "Circle of fifths", "url": "./circle.html" },
+    { "name": "Live pitch", "url": "./mic.html" },
+    { "name": "Spectro", "url": "./index.html" }
   ]
 }
