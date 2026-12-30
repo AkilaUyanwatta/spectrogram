@@ -48,8 +48,8 @@ A real-time spectrogram of your microphone on a musical note axis, so you can se
 Open an MP3 or WAV file and see its spectrogram as it plays, with an overview of the whole track to jump around in. Space plays and pauses; the arrow keys skip 5 seconds. Files are read on your device and never uploaded.
 
 <p>
-  <img src="docs/spectro.png" alt="Spectro on a laptop: a melody with chords and harmonics, paused at 4 seconds, with the full-track overview below" width="64%">
-  <img src="docs/spectro-phone.png" alt="Spectro on a phone, playing the same melody" width="30%">
+  <img src="docs/spectro.png" alt="Spectro on a laptop: the song Obe Sina Langa at 1:05, with the vocal line, bass and drums visible and the full-track overview below" width="64%">
+  <img src="docs/spectro-phone.png" alt="Spectro on a phone, showing the same song" width="30%">
 </p>
 
 
