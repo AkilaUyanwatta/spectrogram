@@ -151,49 +151,14 @@ function noteLabel(midi, withOctave = true) {
 }
 
 // ----- Sound -------------------------------------------------------------
-let ac = null, master = null;
-let voices = [];   // live oscillators, for Stop
+// Notes come from piano.js, which generates a piano when the page opens.
+let voices = [];   // playing notes, for Stop
 let timers = [];   // scheduled highlight changes
 const litCount = new Map(); // element -> how many sounds are lighting it
 
-function audio() {
-  if (!ac) {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain();
-    master.gain.value = 0.7;
-    const comp = ac.createDynamicsCompressor();
-    master.connect(comp).connect(ac.destination);
-  }
-  if (ac.state === 'suspended') ac.resume();
-  return ac;
-}
-
-const midiToHz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-
-// A soft keyboard-ish tone: triangle + quiet sine an octave up, gentle decay.
 function tone(midi, when, dur, vol) {
-  const g = ac.createGain();
-  const lp = ac.createBiquadFilter();
-  lp.type = 'lowpass';
-  lp.frequency.value = 2600;
-  g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(vol, when + 0.015);
-  g.gain.exponentialRampToValueAtTime(vol * 0.55, when + 0.35);
-  g.gain.setValueAtTime(vol * 0.55, when + Math.max(0.36, dur - 0.12));
-  g.gain.linearRampToValueAtTime(0, when + dur);
-  g.connect(lp).connect(master);
-  [['triangle', 1, 1], ['sine', 2, 0.18]].forEach(([type, mult, amp]) => {
-    const o = ac.createOscillator();
-    const og = ac.createGain();
-    o.type = type;
-    o.frequency.value = midiToHz(midi) * mult;
-    og.gain.value = amp;
-    o.connect(og).connect(g);
-    o.start(when);
-    o.stop(when + dur + 0.05);
-    voices.push(o);
-    o.onended = () => { voices = voices.filter((v) => v !== o); };
-  });
+  const v = Piano.play(midi, when, dur, vol);
+  if (v) voices.push(v);
 }
 
 function light(el, on) {
@@ -204,7 +169,7 @@ function light(el, on) {
 }
 
 function stopAll() {
-  voices.forEach((o) => { try { o.stop(); } catch (_) {} });
+  voices.forEach((v) => v.stop());
   voices = [];
   timers.forEach(clearTimeout);
   timers = [];
@@ -215,12 +180,20 @@ function stopAll() {
 // Play a list of events: { midis, at, dur, els?, readout? } with times in seconds.
 // Keyboard keys for the notes, plus any els given, light while each one sounds.
 function play(events) {
-  audio();
+  // Nothing plays (and nothing lights up) until the piano is fully generated.
+  if (!Piano.when(() => playNow(events))) {
+    const el = $('pianoLoading');
+    el.classList.remove('pulse');
+    void el.offsetWidth;
+    el.classList.add('pulse');
+  }
+}
+function playNow(events) {
   stopAll();
-  const t0 = ac.currentTime + 0.06;
-  const later = (t, fn) => timers.push(setTimeout(fn, Math.max(0, (t0 + t - ac.currentTime) * 1000)));
+  const t0 = Piano.now + 0.06;
+  const later = (t, fn) => timers.push(setTimeout(fn, Math.max(0, (t0 + t - Piano.now) * 1000)));
   for (const ev of events) {
-    const vol = 0.26 / Math.sqrt(ev.midis.length);
+    const vol = 0.42 / Math.sqrt(ev.midis.length);
     ev.midis.forEach((m) => tone(m, t0 + ev.at, ev.dur, vol));
     const els = [...ev.midis.map((m) => keyEls.get(m)), ...(ev.els || [])];
     later(ev.at, () => {
@@ -688,6 +661,16 @@ function trackSections() {
   document.querySelectorAll('.lesson').forEach((s) => obs.observe(s));
 }
 
+// The keyboard stays hidden behind a progress bar until every note is generated.
+function startPiano() {
+  Piano.init({ indicator: false });
+  Piano.onChange(({ progress, built }) => {
+    $('dock').classList.toggle('loading', !built);
+    $('pianoLoadingPct').textContent = `${Math.round(progress * 100)}%`;
+    $('pianoLoadingBar').style.width = `${Math.round(progress * 100)}%`;
+  });
+}
+
 function init() {
   try { Object.assign(state, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch (_) {}
   if (!(state.pc >= 0 && state.pc < 12)) state.pc = 0;
@@ -700,6 +683,7 @@ function init() {
   $('keySelect').value = String(state.pc);
 
   buildKeyboard();
+  startPiano();
   renderAll();
 
   $('keySelect').addEventListener('change', (e) => { state.pc = parseInt(e.target.value, 10); savePrefs(); stopAll(); renderAll(); });

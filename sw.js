@@ -1,10 +1,10 @@
 // Offline cache for the app. Bump VERSION when files change so old caches are cleared.
-const VERSION = 'v8';
+const VERSION = 'v9';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
   './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
   'style.css', 'mic.css', 'train.css', 'theory.css', 'circle.css', 'ui.css',
-  'app.js', 'mic.js', 'train.js', 'theory.js', 'circle.js', 'pwa.js',
+  'app.js', 'mic.js', 'train.js', 'theory.js', 'circle.js', 'pwa.js', 'piano.js',
   'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png',

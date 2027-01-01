@@ -206,11 +206,16 @@
     </main>
   </div>
 
-  <footer id="dock">
+  <footer id="dock" class="loading">
+    <div id="pianoLoading" role="status">
+      <div class="plText"><span id="pianoLoadingText">Generating piano sounds…</span><span id="pianoLoadingPct">0%</span></div>
+      <div class="plBar"><i id="pianoLoadingBar"></i></div>
+    </div>
     <div id="dockReadout" aria-live="polite">Click two keys to see the interval between them.</div>
     <div id="keyboardWrap"><div id="keyboard"></div></div>
   </footer>
 
+  <script src="piano.js"></script>
   <script src="theory.js"></script>
   <script src="pwa.js"></script>
 </body>

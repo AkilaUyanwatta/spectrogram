@@ -97,43 +97,19 @@ function cellMidis(id) {
 }
 
 // ----- Sound -------------------------------------------------------------
-let ac = null, master = null, voices = [];
-function audio() {
-  if (!ac) {
-    ac = new (window.AudioContext || window.webkitAudioContext)();
-    master = ac.createGain();
-    master.gain.value = 0.7;
-    master.connect(ac.createDynamicsCompressor()).connect(ac.destination);
-  }
-  if (ac.state === 'suspended') ac.resume();
-}
-const hz = (m) => 440 * Math.pow(2, (m - 69) / 12);
-function tone(midi, when, dur, vol) {
-  const g = ac.createGain();
-  g.gain.setValueAtTime(0, when);
-  g.gain.linearRampToValueAtTime(vol, when + 0.015);
-  g.gain.exponentialRampToValueAtTime(vol * 0.5, when + 0.35);
-  g.gain.setValueAtTime(vol * 0.5, when + Math.max(0.36, dur - 0.12));
-  g.gain.linearRampToValueAtTime(0, when + dur);
-  const lp = ac.createBiquadFilter();
-  lp.frequency.value = 2600;
-  g.connect(lp).connect(master);
-  const o = ac.createOscillator();
-  o.type = 'triangle';
-  o.frequency.value = hz(midi);
-  o.connect(g);
-  o.start(when);
-  o.stop(when + dur + 0.05);
-  voices.push(o);
-  o.onended = () => { voices = voices.filter((v) => v !== o); };
-}
-function stopSound() { voices.forEach((o) => { try { o.stop(); } catch (_) {} }); voices = []; }
-// seq: [{ midis, at, dur }]
+// Notes come from piano.js, which generates a piano when the page opens.
+let voices = [];
+function stopSound() { voices.forEach((v) => v.stop()); voices = []; }
+// seq: [{ midis, at, dur }]. Nothing plays until the piano is fully generated.
 function play(seq) {
-  audio();
-  stopSound();
-  const t0 = ac.currentTime + 0.05;
-  seq.forEach((e) => e.midis.forEach((m) => tone(m, t0 + e.at, e.dur, 0.25 / Math.sqrt(e.midis.length))));
+  Piano.when(() => {
+    stopSound();
+    const t0 = Piano.now + 0.05;
+    seq.forEach((e) => e.midis.forEach((m) => {
+      const v = Piano.play(m, t0 + e.at, e.dur, 0.4 / Math.sqrt(e.midis.length));
+      if (v) voices.push(v);
+    }));
+  });
 }
 const playChord = (midis, dur = 1.2) => play([{ midis, at: 0, dur }]);
 const playChords = (list, beat = 0.9) => play(list.map((midis, i) => ({ midis, at: i * beat, dur: beat - 0.05 })));
@@ -880,6 +856,7 @@ function savePrefs() {
 }
 
 function init() {
+  Piano.init({ indicator: true });
   try { Object.assign(state, JSON.parse(localStorage.getItem(PREFS_KEY)) || {}); } catch (_) {}
   if (!/^[oi](\d|1[01])$/.test(state.sel)) state.sel = 'o0';
   if (!DRILLS.some((d) => d.id === state.drill)) state.drill = 'mixed';

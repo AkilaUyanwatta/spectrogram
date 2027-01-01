@@ -79,6 +79,8 @@ Then open <http://localhost:8000>. The microphone works on `localhost`; anywhere
 
 Plain HTML, CSS and JavaScript with no frameworks or dependencies. Sound comes from the Web Audio API and pitch detection runs in the page.
 
+The piano is generated, not recorded: `piano.js` builds every note in the browser by additive synthesis, modelled on what a real piano's spectrogram shows. That means slightly sharp (inharmonic) overtones from stiff strings, higher overtones fading first, a fast-then-slow decay, two detuned strings per note, a soft hammer knock and a generated room reverb. The notes are built once, with a progress bar, then kept in the browser's storage, so later visits start almost instantly. Nothing plays until every note is ready and the audio is running.
+
 | Page | Files |
 | --- | --- |
 | Theory (home) | `index.html`, `theory.css`, `theory.js` |
@@ -86,7 +88,7 @@ Plain HTML, CSS and JavaScript with no frameworks or dependencies. Sound comes f
 | Circle | `circle.html`, `circle.css`, `circle.js` |
 | Live pitch | `mic.html`, `mic.css`, `mic.js` |
 | Spectro | `spectro.html`, `app.js` |
-| Shared | `style.css` (base), `ui.css` (design and phone layouts), `pwa.js` (offline and tab intro) |
+| Shared | `style.css` (base), `ui.css` (design and phone layouts), `pwa.js` (offline and tab intro), `piano.js` (generated piano) |
 | App shell | `manifest.webmanifest`, `sw.js`, `icons/` |
 
 `theory.html` only redirects to the home page, so older bookmarks and installs still work.

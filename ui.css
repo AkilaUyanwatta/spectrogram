@@ -409,3 +409,63 @@ button:focus-visible, a:focus-visible, select:focus-visible, label:focus-within,
 @media (prefers-reduced-motion: reduce) {
   #appNav .tab.hop, #appNav .tab.hop svg { animation: none; }
 }
+
+/* ----- Piano loading (piano.js) ------------------------------------------------ */
+
+/* Theory: the keyboard is replaced by a progress bar until the piano is generated. */
+#pianoLoading { display: none; }
+#dock.loading #pianoLoading {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 10px;
+  height: 122px;            /* readout + keyboard, so nothing jumps when it swaps */
+  padding: 0 2px;
+}
+#dock.loading #dockReadout, #dock.loading #keyboardWrap { display: none; }
+#pianoLoading .plText { display: flex; justify-content: space-between; font-size: 13px; color: var(--text); }
+#pianoLoading .plText span:last-child { color: var(--muted); font-variant-numeric: tabular-nums; font-family: var(--rounded); }
+#pianoLoading .plBar, #pianoStatus b {
+  display: block;
+  height: 6px;
+  border-radius: 3px;
+  background: var(--raised);
+  overflow: hidden;
+}
+#pianoLoading .plBar i, #pianoStatus b i {
+  display: block;
+  height: 100%;
+  width: 0;
+  background: var(--spectrum);
+  border-radius: 3px;
+  transition: width 0.15s linear;
+}
+
+/* Other pages: a small floating status until the piano is generated. */
+#pianoStatus {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 50;
+  width: min(320px, calc(100vw - 32px));
+  padding: 10px 14px 12px;
+  border-radius: 12px;
+  background: rgba(26, 31, 41, 0.96);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 12.5px;
+  color: var(--text);
+}
+#pianoStatus[hidden] { display: none; }
+#pianoStatus span { display: block; margin-bottom: 8px; font-variant-numeric: tabular-nums; }
+@media (max-width: 720px) {
+  #pianoStatus { bottom: calc(72px + env(safe-area-inset-bottom)); }
+  .page-theory #dock.loading #pianoLoading { height: 96px; padding: 0 16px; }
+}
+
+/* A nudge when something was tapped before the piano was ready. */
+@keyframes pianoNudge { 0%, 100% { transform: translateX(0); } 25% { transform: translateX(-4px); } 75% { transform: translateX(4px); } }
+#pianoLoading.pulse { animation: pianoNudge 0.3s ease; }
+#pianoStatus.pulse { animation: pianoNudgePill 0.3s ease; }
+@keyframes pianoNudgePill { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 4px)); } 75% { transform: translateX(calc(-50% + 4px)); } }
