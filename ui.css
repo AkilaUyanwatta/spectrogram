@@ -469,3 +469,35 @@ button:focus-visible, a:focus-visible, select:focus-visible, label:focus-within,
 #pianoLoading.pulse { animation: pianoNudge 0.3s ease; }
 #pianoStatus.pulse { animation: pianoNudgePill 0.3s ease; }
 @keyframes pianoNudgePill { 0%, 100% { transform: translateX(-50%); } 25% { transform: translateX(calc(-50% - 4px)); } 75% { transform: translateX(calc(-50% + 4px)); } }
+
+/* ----- Plan step finished (practice.js) ------------------------------------------ */
+
+#stepDone {
+  position: fixed;
+  left: 50%;
+  bottom: calc(24px + env(safe-area-inset-bottom));
+  transform: translateX(-50%);
+  z-index: 60;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: min(440px, calc(100vw - 24px));
+  padding: 10px 10px 10px 16px;
+  border-radius: 12px;
+  background: rgba(26, 31, 41, 0.97);
+  border: 1px solid var(--border-strong);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  font-size: 14px;
+  color: var(--text);
+}
+#stepDone[hidden] { display: none; }
+#stepDone span { flex: 1; }
+#stepDone .fileBtn { text-decoration: none; }
+@media (max-width: 720px) {
+  #stepDone { bottom: calc(68px + env(safe-area-inset-bottom)); }
+  #appNav .tab { font-size: 10px; }
+}
+
+/* ----- Reading size (set on Today) ------------------------------------------------ */
+html[data-text="large"] body { zoom: 1.15; }
+html[data-text="larger"] body { zoom: 1.3; }
