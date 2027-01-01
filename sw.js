@@ -1,5 +1,10 @@
-// Offline cache for the app. Bump VERSION when files change so old caches are cleared.
-const VERSION = 'v9';
+// Offline cache for the app. Bump VERSION whenever any file changes.
+//
+// Each version is cached as one complete set, fetched fresh from the server
+// (bypassing the browser's HTTP cache), and pages are only ever served from that
+// one set. So a page can never mix new HTML with an old script or stylesheet:
+// updates arrive all at once, as a new version of this file.
+const VERSION = 'v10';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
   './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
@@ -11,7 +16,11 @@ const FILES = [
 ];
 
 self.addEventListener('install', (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(FILES)).then(() => self.skipWaiting()));
+  e.waitUntil(
+    caches.open(CACHE)
+      .then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' }))))
+      .then(() => self.skipWaiting())
+  );
 });
 
 self.addEventListener('activate', (e) => {
@@ -22,26 +31,19 @@ self.addEventListener('activate', (e) => {
   );
 });
 
-// Serve from cache straight away, and refresh the cached copy in the background,
-// so edits show up on the next visit and everything works offline.
 self.addEventListener('fetch', (e) => {
   const req = e.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== self.location.origin) return;
-  e.respondWith(
-    caches.open(CACHE).then(async (cache) => {
-      const cached = await cache.match(req, { ignoreSearch: true });
-      const network = fetch(req)
-        .then((res) => {
-          if (res.ok) cache.put(req, res.clone());
-          return res;
-        })
-        .catch(() => null);
-      if (cached) {
-        e.waitUntil(network);
-        return cached;
-      }
-      const res = await network;
-      return res || (req.mode === 'navigate' ? cache.match('index.html') : Response.error());
-    })
-  );
+  e.respondWith((async () => {
+    const cache = await caches.open(CACHE);
+    const hit = await cache.match(req, { ignoreSearch: true });
+    if (hit) return hit;
+    try {
+      // Not part of the app (e.g. README images): straight from the network.
+      return await fetch(req);
+    } catch (err) {
+      if (req.mode === 'navigate') return (await cache.match('index.html')) || Response.error();
+      throw err;
+    }
+  })());
 });

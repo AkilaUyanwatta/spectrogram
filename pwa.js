@@ -1,5 +1,15 @@
 // Registers the service worker so the app can be installed and used offline.
 if ('serviceWorker' in navigator) {
+  const loadedAt = Date.now();
+  // When an update finishes installing just after the app opened, reload once so
+  // the whole page comes from the new version straight away.
+  const hadController = !!navigator.serviceWorker.controller;
+  navigator.serviceWorker.addEventListener('controllerchange', () => {
+    if (hadController && Date.now() - loadedAt < 15000 && !sessionStorage.getItem('sw-reloaded')) {
+      sessionStorage.setItem('sw-reloaded', '1');
+      location.reload();
+    }
+  });
   window.addEventListener('load', () => {
     navigator.serviceWorker.register('sw.js').catch((err) => console.warn('Service worker failed to register:', err));
   });
