@@ -28,7 +28,7 @@ Exercises: sustained note, five-note scale, octave scale, major arpeggio, chroma
 - **From Spectro**: practise a melody found in one of your songs.
 
 <p>
-  <img src="docs/train.png" alt="The Train page on a laptop: the five-note scale as a lane of target notes, with the live pitch panel beside it" width="64%">
+  <img src="docs/train.png" alt="The Train page on a laptop: the five-note scale as a lane of target notes, with the mode pills, the saved vocal range and an automatic root of D3" width="64%">
   <img src="docs/train-phone.png" alt="The Train page on a phone, set to the five-note scale" width="30%">
 </p>
 
@@ -42,6 +42,11 @@ Learn the circle of fifths well enough to use it, not just recite it.
 - **Progress**: the wheel becomes a map of how well you know each key.
 
 <p>
+  <img src="docs/transpose.png" alt="Transpose mode: the chords G D Em C G D C detected in G major and moved two steps clockwise to A major" width="64%">
+  <img src="docs/transpose-phone.png" alt="Transpose mode on a phone" width="30%">
+</p>
+
+<p>
   <img src="docs/circle.png" alt="The circle of fifths in Explore mode, with C major's chords highlighted" width="64%">
   <img src="docs/circle-phone.png" alt="The circle of fifths on a phone" width="30%">
 </p>
@@ -49,11 +54,16 @@ Learn the circle of fifths well enough to use it, not just recite it.
 ### Live pitch
 A real-time spectrogram of your microphone on a musical note axis, so you can see the pitches and overtones you're producing. Freeze the view, pick the note range, and adjust gain and contrast. Your pitch is traced over the spectrogram as a line coloured by how in tune it is, with the exact note, frequency and cents at the live end.
 
-Two more modes share the page: a **Tuner** for voice or instruments (note, frequency and cents, adjustable A4, optional target note) and a **Metronome** (30–240 BPM, tap tempo, beats per bar with an accent, subdivisions).
-
 <p>
   <img src="docs/live-pitch.png" alt="Live pitch on a laptop: a sung line traced over the spectrogram, currently on D#4 at 306.1 Hz" width="64%">
   <img src="docs/live-pitch-phone.png" alt="Live pitch on a phone: a sung melody traced over the spectrogram, currently on B3 at 246.9 Hz" width="30%">
+</p>
+
+Two more modes share the page: a **Tuner** for voice or instruments (note, frequency and cents, adjustable A4, optional target note) and a **Metronome** (30–240 BPM, tap tempo, beats per bar with an accent, subdivisions).
+
+<p>
+  <img src="docs/tuner.png" alt="The tuner on a laptop reading a sung A3 at 220.8 Hz, 6 cents sharp" width="64%">
+  <img src="docs/tuner-phone.png" alt="The tuner on a phone" width="30%">
 </p>
 
 ### Spectro
@@ -62,12 +72,17 @@ Open an MP3 or WAV file and see its spectrogram as it plays, with an overview of
 **Find melody** traces the main (usually vocal) melody over the spectrogram and splits it into notes. Pick a passage, check it with **Play melody**, then **Practise in Train** to sing it with scoring.
 
 <p>
-  <img src="docs/spectro.png" alt="Spectro on a laptop: the song Obe Sina Langa at 1:05, with the vocal line, bass and drums visible and the full-track overview below" width="64%">
-  <img src="docs/spectro-phone.png" alt="Spectro on a phone, showing the same song" width="30%">
+  <img src="docs/spectro.png" alt="Spectro on a laptop: the song Obe Sina Langa at 1:05, with the found vocal melody traced and labelled with note names, and the passage from 0:59 to 1:10 ready to practise" width="64%">
+  <img src="docs/spectro-phone.png" alt="Spectro on a phone, showing the same song and melody" width="30%">
 </p>
 
 ### Today
 A 10-minute daily plan that links the rest together: a warm-up in your range, sing-back melodies, a few circle of fifths questions and one ear-training quiz. Each step opens the right page and ticks itself off when you finish. It also shows your streak, practice time over the last two weeks and your vocal range, and holds the settings: reading size, light or dark theme, and backup and restore of your progress.
+
+<p>
+  <img src="docs/today.png" alt="Today on a laptop: four practice steps, a 6-day streak with a chart of practice time, and a vocal range of G2 to E4" width="64%">
+  <img src="docs/today-phone.png" alt="Today on a phone" width="30%">
+</p>
 
 ## Install it as an app
 
