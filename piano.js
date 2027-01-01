@@ -18,7 +18,7 @@
 // audio output is actually running.
 (function () {
   const LOW = 28, HIGH = 100, STEP = 2;   // E1 … E7
-  const SYNTH = 'v3';                     // bump when renderNote changes, to rebuild caches
+  const SYNTH = 'v5';                     // bump when renderNote changes, to rebuild caches
   const RATE = 24000;                     // up to 10 kHz of overtones; keeps memory down
 
   const state = {
@@ -35,39 +35,64 @@
     return () => { s = (s * 1664525 + 1013904223) >>> 0; return s / 4294967296; };
   }
 
+  // Bandpass-style resonance added to a signal in place (RBJ biquad, 0 dB peak).
+  function addResonance(y, freq, q, gain) {
+    const w = 2 * Math.PI * freq / RATE, alpha = Math.sin(w) / (2 * q);
+    const a0 = 1 + alpha;
+    const b0 = alpha / a0, b2 = -alpha / a0, a1 = -2 * Math.cos(w) / a0, a2 = (1 - alpha) / a0;
+    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for (let i = 0; i < y.length; i++) {
+      const x = y[i];
+      const v = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+      x2 = x1; x1 = x; y2 = y1; y1 = v;
+      y[i] = x + gain * v;
+    }
+  }
+
   function renderNote(ac, midi) {
     const f0 = hz(midi);
     const rand = rng(midi * 7919 + 17);
+    const low = Math.max(0, Math.min(1, (60 - midi) / 32));   // 1 in the deep bass, 0 from middle C up
     // Time constants (seconds to fall to 1/e) for the slow and fast stages.
-    const tauSlow = Math.min(8, Math.max(0.35, 3.4 * Math.pow(262 / f0, 0.62)));
-    const tauFast = tauSlow / 5.5;
-    const length = Math.min(3.2, Math.max(1.3, tauSlow * 2.2)); // notes are damped long before this
+    const tauSlow = Math.min(10, Math.max(0.4, 4.2 * Math.pow(262 / f0, 0.6)));
+    const tauFast = tauSlow / 4.5;
+    const length = Math.min(4.2, Math.max(1.4, tauSlow * 1.6)); // notes are damped long before this
     const n = Math.floor(length * RATE);
     const buf = ac.createBuffer(1, n, RATE);
     const y = buf.getChannelData(0);
 
     const B = 0.00012 * Math.pow(10, (midi - 33) / 62);   // string stiffness
-    const strike = 1 / 7;                                  // hammer position
+    const strike = 1 / 8.3;                                // hammer position
     const nyq = Math.min(10000, RATE * 0.45);
-    const brightness = 2600 + f0 * 5;
-    const detuneCents = 0.5 + rand() * 0.7;                // second string
-    const strings = midi < 34 ? [[0, 1]] : [[-detuneCents / 2, 0.55], [detuneCents / 2, 0.45]];
+    // Bass strings are rich in overtones; treble strings are close to pure.
+    const slope = 0.45 + 0.85 * Math.max(0, Math.min(1, (midi - 28) / 68));
+    const brightness = 3600 + f0 * 4;
+    // Three strings per note from the tenor up, two in the low bass, one at the bottom.
+    const spread = 0.4 + rand() * 0.8;                     // cents between strings
+    const strings = midi < 34 ? [[0, 1]]
+      : midi < 48 ? [[-spread / 2, 0.52], [spread / 2, 0.48]]
+      : [[-spread, 0.34], [spread * 0.15, 0.36], [spread * 0.9, 0.30]];
 
-    for (let p = 1; p <= 48; p++) {
+    for (let p = 1; p <= 56; p++) {
       const fp = p * f0 * Math.sqrt(1 + B * p * p);
       if (fp >= nyq) break;
-      let amp = (Math.abs(Math.sin(Math.PI * p * strike)) + 0.04) / Math.pow(p, 0.85);
+      let amp = (Math.abs(Math.sin(Math.PI * p * strike)) + 0.06) / Math.pow(p, slope);
       amp *= Math.exp(-fp / brightness);
+      // A bass note's fundamental is weaker than its next few overtones.
+      if (p === 1) amp *= 1 - 0.5 * low;
+      if (p === 2) amp *= 1 - 0.15 * low;
       if (amp < 1e-4) continue;
       // Higher partials decay faster.
-      const k = 1 + (p - 1) * 0.11 + fp / 2600;
+      const k = 1 + (p - 1) * 0.07 + fp / 3400;
       const rs = Math.exp(-1 / (RATE * tauSlow / k));
       const rf = Math.exp(-1 / (RATE * tauFast / k));
+      // One hammer strikes all of a note's strings at once, so they start in step;
+      // the shimmer comes later, as their slightly different tunings drift apart.
+      const phase = rand() * Math.PI * 2;
       for (const [cents, share] of strings) {
         const w = 2 * Math.PI * fp * Math.pow(2, cents / 1200) / RATE;
-        const phase = rand() * Math.PI * 2;
         // Damped oscillators by recurrence: y[k+1] = 2r·cos(w)·y[k] − r²·y[k−1].
-        for (const [r, mix] of [[rf, 0.72], [rs, 0.28]]) {
+        for (const [r, mix] of [[rf, 0.64], [rs, 0.36]]) {
           const a = amp * share * mix;
           const c = 2 * r * Math.cos(w), r2 = r * r;
           let y1 = a * Math.sin(phase), y0 = a * r * Math.sin(phase + w);
@@ -95,34 +120,54 @@
       y[i] += lp2 * 0.5 * Math.exp(-i / (0.005 * RATE));
     }
 
-    // Soft 4 ms attack, fade out at the very end, then normalise the peak.
-    const att = Math.floor(0.004 * RATE), tail = Math.floor(0.12 * RATE);
-    let peak = 0;
+    // Soundboard: a few broad wooden body resonances colour every note.
+    [[105, 2.5, 0.35], [230, 3, 0.4], [470, 3, 0.3], [1050, 3, 0.2], [2300, 2.5, 0.12]]
+      .forEach(([f, q, g]) => addResonance(y, f, q, g));
+
+    // Soft 4 ms attack and a fade out at the very end.
+    const att = Math.floor(0.004 * RATE), tail = Math.floor(0.15 * RATE);
     for (let i = 0; i < n; i++) {
       if (i < att) y[i] *= 0.5 - 0.5 * Math.cos(Math.PI * i / att);   // smooth onset, no click
       if (i > n - tail) y[i] *= (n - i) / tail;
-      peak = Math.max(peak, Math.abs(y[i]));
     }
-    // Bass notes read quieter to the ear; give them a little more level.
-    const level = 0.8 * (1 + Math.max(0, (52 - midi) / 60));
-    if (peak > 0) for (let i = 0; i < n; i++) y[i] *= level / peak;
+
+    // Match loudness as a small speaker hears it: measure the level above ~250 Hz
+    // over the first 0.4 s, so bass notes aren't quiet on phones and laptops.
+    const m = Math.min(n, Math.floor(0.4 * RATE));
+    const hpA = Math.exp(-2 * Math.PI * 250 / RATE);
+    let prevX = 0, hp = 0, sum = 0, peak = 0;
+    for (let i = 0; i < m; i++) {
+      hp = hpA * (hp + y[i] - prevX);
+      prevX = y[i];
+      sum += hp * hp;
+    }
+    for (let i = 0; i < n; i++) peak = Math.max(peak, Math.abs(y[i]));
+    const rms = Math.sqrt(sum / m) || 1e-9;
+    const gain = Math.min(0.2 / rms, 0.95 / peak);   // loudness target, never clipping
+    for (let i = 0; i < n; i++) y[i] *= gain;
     return buf;
   }
 
   function makeReverb(ac) {
-    const len = Math.floor(1.9 * ac.sampleRate);
+    const len = Math.floor(2.4 * ac.sampleRate);
     const ir = ac.createBuffer(2, len, ac.sampleRate);
+    const pre = Math.floor(0.016 * ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
-      const rand = rng(99 + ch);
+      const rand = rng(99 + ch * 31);
       let lp = 0;
-      for (let i = 0; i < len; i++) {
-        const t = i / ac.sampleRate;
+      for (let i = pre; i < len; i++) {
+        const t = (i - pre) / ac.sampleRate;
         // Darker as it decays, like a real room.
-        const cut = 0.55 * Math.exp(-t * 1.6) + 0.05;
+        const cut = 0.5 * Math.exp(-t * 1.4) + 0.04;
         lp += cut * ((rand() * 2 - 1) - lp);
-        d[i] = lp * Math.exp(-t / 0.42) * (t < 0.012 ? t / 0.012 : 1);
+        d[i] = lp * Math.exp(-t / 0.55) * (t < 0.01 ? t / 0.01 : 1);
       }
+      // A few early reflections off nearby walls.
+      [0.011, 0.019, 0.027, 0.041, 0.053].forEach((dt, j) => {
+        const k = pre + Math.floor((dt + (ch ? 0.003 : 0)) * ac.sampleRate);
+        if (k < len) d[k] += (j % 2 ? -1 : 1) * 0.5 / (j + 1);
+      });
     }
     const conv = ac.createConvolver();
     conv.buffer = ir;
@@ -245,14 +290,21 @@
       const dry = ac.createGain();
       const wet = ac.createGain();
       dry.gain.value = 0.9;
-      wet.gain.value = 0.22;
+      wet.gain.value = 0.26;
+      // A little low-end warmth, then gentle compression to keep chords even.
+      const warm = ac.createBiquadFilter();
+      warm.type = 'lowshelf';
+      warm.frequency.value = 220;
+      warm.gain.value = 3;
       const comp = ac.createDynamicsCompressor();
-      comp.threshold.value = -14;
+      comp.threshold.value = -16;
       comp.ratio.value = 3;
-      dry.connect(comp);
+      comp.attack.value = 0.005;
+      comp.release.value = 0.2;
+      dry.connect(warm);
       const rev = makeReverb(ac);
-      wet.connect(rev).connect(comp);
-      comp.connect(ac.destination);
+      wet.connect(rev).connect(warm);
+      warm.connect(comp).connect(ac.destination);
       state.out = { dry, wet };
       if (indicator) {
         const el = document.createElement('div');
@@ -309,15 +361,23 @@
       const g = ac.createGain();
       g.gain.value = vol;
       src.connect(g);
-      g.connect(state.out.dry);
-      g.connect(state.out.wet);
+      // Low notes a little to the left, high notes to the right, as at the keyboard.
+      let out = g;
+      if (ac.createStereoPanner) {
+        const pan = ac.createStereoPanner();
+        pan.pan.value = Math.max(-0.45, Math.min(0.45, (midi - 62) / 70));
+        g.connect(pan);
+        out = pan;
+      }
+      out.connect(state.out.dry);
+      out.connect(state.out.wet);
       src.start(when);
       // Dampers: the note fades quickly when the key is let go. The top of a real
       // piano has no dampers, so those notes just ring out.
       if (midi < 89) {
         g.gain.setValueAtTime(vol, when + dur);
-        g.gain.setTargetAtTime(0, when + dur, 0.07);
-        src.stop(when + dur + 0.6);
+        g.gain.setTargetAtTime(0, when + dur, 0.11);
+        src.stop(when + dur + 0.9);
       }
       return {
         stop() {

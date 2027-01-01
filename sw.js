@@ -4,7 +4,7 @@
 // (bypassing the browser's HTTP cache), and pages are only ever served from that
 // one set. So a page can never mix new HTML with an old script or stylesheet:
 // updates arrive all at once, as a new version of this file.
-const VERSION = 'v10';
+const VERSION = 'v11';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
   './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
