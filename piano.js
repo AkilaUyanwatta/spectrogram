@@ -1,4 +1,4 @@
-// A piano generated in the browser: no audio files are downloaded.
+// A grand piano generated in the browser: no audio files are downloaded.
 //
 // Each note is rendered once into an AudioBuffer by additive synthesis, using the
 // features that make a real piano's spectrogram look the way it does:
@@ -18,7 +18,7 @@
 // audio output is actually running.
 (function () {
   const LOW = 28, HIGH = 100, STEP = 2;   // E1 … E7
-  const SYNTH = 'v5';                     // bump when renderNote changes, to rebuild caches
+  const SYNTH = 'v6';                     // bump when renderNote changes, to rebuild caches
   const RATE = 24000;                     // up to 10 kHz of overtones; keeps memory down
 
   const state = {
@@ -54,19 +54,24 @@
     const rand = rng(midi * 7919 + 17);
     const low = Math.max(0, Math.min(1, (60 - midi) / 32));   // 1 in the deep bass, 0 from middle C up
     // Time constants (seconds to fall to 1/e) for the slow and fast stages.
-    const tauSlow = Math.min(10, Math.max(0.4, 4.2 * Math.pow(262 / f0, 0.6)));
+    // A grand's long strings and large soundboard sustain longer than an upright's.
+    const tauSlow = Math.min(12, Math.max(0.5, 5.2 * Math.pow(262 / f0, 0.6)));
     const tauFast = tauSlow / 4.5;
-    const length = Math.min(4.2, Math.max(1.4, tauSlow * 1.6)); // notes are damped long before this
+    const length = Math.min(4.5, Math.max(1.5, tauSlow * 1.5)); // notes are damped long before this
     const n = Math.floor(length * RATE);
     const buf = ac.createBuffer(1, n, RATE);
     const y = buf.getChannelData(0);
 
-    const B = 0.00012 * Math.pow(10, (midi - 33) / 62);   // string stiffness
+    // String stiffness. Grand strings are long, so less stiff than an upright's:
+    // overtones sit closer to true multiples, which is why a grand sounds so in tune.
+    const B = 0.00007 * Math.pow(10, (midi - 33) / 58);
     const strike = 1 / 8.3;                                // hammer position
     const nyq = Math.min(10000, RATE * 0.45);
     // Bass strings are rich in overtones; treble strings are close to pure.
     const slope = 0.45 + 0.85 * Math.max(0, Math.min(1, (midi - 28) / 68));
-    const brightness = 3600 + f0 * 4;
+    // Bright 'bite' in the attack that mellows as the note rings on.
+    const brightAttack = 6500 + f0 * 6;
+    const brightSustain = 2600 + f0 * 3;
     // Three strings per note from the tenor up, two in the low bass, one at the bottom.
     const spread = 0.4 + rand() * 0.8;                     // cents between strings
     const strings = midi < 34 ? [[0, 1]]
@@ -77,11 +82,12 @@
       const fp = p * f0 * Math.sqrt(1 + B * p * p);
       if (fp >= nyq) break;
       let amp = (Math.abs(Math.sin(Math.PI * p * strike)) + 0.06) / Math.pow(p, slope);
-      amp *= Math.exp(-fp / brightness);
       // A bass note's fundamental is weaker than its next few overtones.
       if (p === 1) amp *= 1 - 0.5 * low;
       if (p === 2) amp *= 1 - 0.15 * low;
-      if (amp < 1e-4) continue;
+      const ampFast = amp * Math.exp(-fp / brightAttack);
+      const ampSlow = amp * Math.exp(-fp / brightSustain);
+      if (ampFast < 1e-4) continue;
       // Higher partials decay faster.
       const k = 1 + (p - 1) * 0.07 + fp / 3400;
       const rs = Math.exp(-1 / (RATE * tauSlow / k));
@@ -92,8 +98,9 @@
       for (const [cents, share] of strings) {
         const w = 2 * Math.PI * fp * Math.pow(2, cents / 1200) / RATE;
         // Damped oscillators by recurrence: y[k+1] = 2r·cos(w)·y[k] − r²·y[k−1].
-        for (const [r, mix] of [[rf, 0.64], [rs, 0.36]]) {
-          const a = amp * share * mix;
+        for (const [r, a0] of [[rf, ampFast * 0.62], [rs, ampSlow * 0.38]]) {
+          const a = a0 * share;
+          if (a < 1e-6) continue;
           const c = 2 * r * Math.cos(w), r2 = r * r;
           let y1 = a * Math.sin(phase), y0 = a * r * Math.sin(phase + w);
           y[0] += y1;
@@ -121,7 +128,8 @@
     }
 
     // Soundboard: a few broad wooden body resonances colour every note.
-    [[105, 2.5, 0.35], [230, 3, 0.4], [470, 3, 0.3], [1050, 3, 0.2], [2300, 2.5, 0.12]]
+    // A grand's soundboard is large, so its body resonances sit low and broad.
+    [[82, 2, 0.4], [175, 2.5, 0.45], [380, 3, 0.3], [880, 3, 0.2], [2000, 2.5, 0.14]]
       .forEach(([f, q, g]) => addResonance(y, f, q, g));
 
     // Soft 4 ms attack and a fade out at the very end.
@@ -149,9 +157,10 @@
   }
 
   function makeReverb(ac) {
-    const len = Math.floor(2.4 * ac.sampleRate);
+    // A small concert hall, with the open lid's reflections arriving first.
+    const len = Math.floor(3.0 * ac.sampleRate);
     const ir = ac.createBuffer(2, len, ac.sampleRate);
-    const pre = Math.floor(0.016 * ac.sampleRate);
+    const pre = Math.floor(0.022 * ac.sampleRate);
     for (let ch = 0; ch < 2; ch++) {
       const d = ir.getChannelData(ch);
       const rand = rng(99 + ch * 31);
@@ -161,7 +170,7 @@
         // Darker as it decays, like a real room.
         const cut = 0.5 * Math.exp(-t * 1.4) + 0.04;
         lp += cut * ((rand() * 2 - 1) - lp);
-        d[i] = lp * Math.exp(-t / 0.55) * (t < 0.01 ? t / 0.01 : 1);
+        d[i] = lp * Math.exp(-t / 0.7) * (t < 0.015 ? t / 0.015 : 1);
       }
       // A few early reflections off nearby walls.
       [0.011, 0.019, 0.027, 0.041, 0.053].forEach((dt, j) => {
@@ -290,7 +299,7 @@
       const dry = ac.createGain();
       const wet = ac.createGain();
       dry.gain.value = 0.9;
-      wet.gain.value = 0.26;
+      wet.gain.value = 0.3;
       // A little low-end warmth, then gentle compression to keep chords even.
       const warm = ac.createBiquadFilter();
       warm.type = 'lowshelf';
@@ -365,7 +374,7 @@
       let out = g;
       if (ac.createStereoPanner) {
         const pan = ac.createStereoPanner();
-        pan.pan.value = Math.max(-0.45, Math.min(0.45, (midi - 62) / 70));
+        pan.pan.value = Math.max(-0.6, Math.min(0.6, (midi - 62) / 55));
         g.connect(pan);
         out = pan;
       }
