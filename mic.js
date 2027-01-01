@@ -643,7 +643,8 @@ function loop() {
   }
 
   updateLevel();
-  draw();
+  if (mode === 'spectrogram') draw();
+  else if (mode === 'tuner') tunerFrame(now);
   rafHandle = requestAnimationFrame(loop);
 }
 
@@ -732,6 +733,7 @@ async function startMic() {
     setStatus(msg, true);
     hint.textContent = 'Microphone unavailable';
     hint.hidden = false;
+    tunerMessage(err && err.name === 'NotAllowedError' ? 'Microphone permission denied' : 'Microphone unavailable');
     return;
   }
 
@@ -762,6 +764,7 @@ async function startMic() {
   updateListeningStatus();
 
   refreshDeviceList(); // labels are only exposed once permission is granted
+  micStarted();
   rafHandle = requestAnimationFrame(loop);
 }
 
@@ -784,7 +787,8 @@ function stopMic() {
   freezeBtn.textContent = '❚❚ Freeze';
   levelInner.style.width = '0%';
   levelInner.classList.remove('hot');
-  setStatus('Microphone stopped. The last 5 seconds stay on screen.');
+  setStatus(mode === 'spectrogram' ? 'Microphone stopped. The last 5 seconds stay on screen.' : 'Microphone stopped.');
+  micStopped();
   draw();
 }
 
@@ -874,16 +878,26 @@ canvas.addEventListener('pointerleave', () => {
 });
 
 document.addEventListener('keydown', (e) => {
+  if (e.metaKey || e.ctrlKey || e.altKey) return;
+  const tag = e.target && e.target.tagName;
+  const typing = tag === 'INPUT' && e.target.type !== 'range' && e.target.type !== 'checkbox';
+  if (typing) return;
   if (e.code === 'Space') {
     e.preventDefault();
-    if (running) freezeBtn.click();
+    if (mode === 'metronome') toggleMetronome();
+    else if (mode === 'tuner') startBtn.click();
+    else if (running) freezeBtn.click();
     else startBtn.click();
+  } else if (e.code === 'KeyT' && mode === 'metronome') {
+    e.preventDefault();
+    tapTempo();
   }
 });
 
 window.addEventListener('resize', requestDraw);
 window.addEventListener('beforeunload', () => {
   if (running) stopMic();
+  if (metro.running) stopMetronome();
 });
 
 if (location.protocol === 'file:') {
@@ -894,6 +908,732 @@ if (location.protocol === 'file:') {
   );
 }
 
+// ===========================================================================
+// Modes: Spectrogram (default) / Tuner / Metronome
+//
+// The tuner reads the same microphone stream and AnalyserNode as the
+// spectrogram (the capture loop above keeps running in either mode); it runs a
+// YIN pitch detector on the analyser's waveform, which finds the fundamental
+// rather than the loudest harmonic. The metronome needs no microphone: it has
+// its own AudioContext and a lookahead scheduler on the audio clock.
+// ===========================================================================
+const PREFS_KEY = 'mic.prefs.v1';
+const MODES = ['spectrogram', 'tuner', 'metronome'];
+const TUNER_SESSION_S = 20;
+const METRO_SESSION_S = 30;
+
+function readPrefs() {
+  try { return JSON.parse(localStorage.getItem(PREFS_KEY)) || {}; } catch (_) { return {}; }
+}
+// Merge into whatever is already stored, so other keys survive.
+function savePrefs(patch) {
+  try { localStorage.setItem(PREFS_KEY, JSON.stringify({ ...readPrefs(), ...patch })); } catch (_) {}
+}
+const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
+
+let mode = 'spectrogram';
+const modeTabs = document.getElementById('modeTabs');
+const pageTitle = document.getElementById('pageTitle');
+const tunerView = document.getElementById('tunerView');
+const metroView = document.getElementById('metroView');
+const TITLES = { spectrogram: 'Live Mic Spectrogram', tuner: 'Tuner', metronome: 'Metronome' };
+
+function setMode(next, { updateUrl = true } = {}) {
+  if (!MODES.includes(next)) next = 'spectrogram';
+  const prev = mode;
+  if (prev === next && document.body.classList.contains('mode-' + next)) return;
+  if (prev === 'metronome' && next !== 'metronome' && metro.running) stopMetronome();
+  if (prev === 'tuner' && next !== 'tuner') endSession('tuner');
+  // The metronome has no mic controls, so don't leave the mic running unseen.
+  if (next === 'metronome' && running) stopMic();
+
+  mode = next;
+  MODES.forEach((m) => document.body.classList.toggle('mode-' + m, m === next));
+  modeTabs.querySelectorAll('button').forEach((b) => {
+    const on = b.dataset.mode === next;
+    b.setAttribute('aria-selected', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  tunerView.hidden = next !== 'tuner';
+  metroView.hidden = next !== 'metronome';
+  pageTitle.textContent = TITLES[next];
+  document.title = next === 'spectrogram' ? 'Live Mic Spectrogram' : `${TITLES[next]} · Live pitch`;
+
+  if (next === 'tuner') {
+    if (frozen) freezeBtn.click();
+    if (running) beginSession('tuner');
+    else tunerMessage('Press “Start mic”, then play or sing a note');
+    resetTuner();
+    drawTunerHistory(performance.now());
+  }
+  if (next === 'spectrogram') requestDraw();
+  if (running) updateListeningStatus();
+  else if (next === 'tuner' && !statusText.classList.contains('error')) setStatus('Press “Start mic” to tune.');
+  else if (next === 'spectrogram' && !statusText.classList.contains('error')) setStatus('Press “Start mic” to begin.');
+
+  if (updateUrl) {
+    const url = new URL(location.href);
+    if (next === 'spectrogram') url.searchParams.delete('mode');
+    else url.searchParams.set('mode', next);
+    history.replaceState(null, '', url);
+  }
+}
+
+modeTabs.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-mode]');
+  if (b) setMode(b.dataset.mode);
+});
+// Arrow keys move between the tabs.
+modeTabs.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const i = MODES.indexOf(mode) + (e.key === 'ArrowRight' ? 1 : -1);
+  const next = MODES[(i + MODES.length) % MODES.length];
+  setMode(next);
+  modeTabs.querySelector(`[data-mode="${next}"]`).focus();
+  e.preventDefault();
+});
+
+// ----- Practice sessions ---------------------------------------------------------
+// A tuner session over 20 s or a metronome session over 30 s counts as one
+// practice item; with ?step= the first one (or ?goal= of them) finishes the step.
+const sessions = { tuner: null, metronome: null };
+let sessionsDone = 0;
+let stepCompleted = false;
+
+function beginSession(kind) {
+  if (!sessions[kind]) sessions[kind] = { start: performance.now(), logged: false };
+}
+function checkSessions() {
+  for (const kind of ['tuner', 'metronome']) {
+    const s = sessions[kind];
+    if (!s || s.logged) continue;
+    const need = kind === 'tuner' ? TUNER_SESSION_S : METRO_SESSION_S;
+    if ((performance.now() - s.start) / 1000 >= need) {
+      s.logged = true;
+      sessionsDone++;
+      if (window.Practice) {
+        Practice.log('mic');
+        const goal = Practice.goal && Practice.goal > 0 ? Practice.goal : 1;
+        if (Practice.step && !stepCompleted && sessionsDone >= goal) {
+          stepCompleted = true;
+          Practice.completeStep(Practice.step, kind === 'tuner' ? 'Tuning session done.' : 'Metronome session done.');
+        }
+      }
+    }
+  }
+}
+function endSession(kind) {
+  checkSessions();
+  sessions[kind] = null;
+}
+setInterval(checkSessions, 1000);
+
+function updateBusy() {
+  if (window.Practice) Practice.busy = running || metro.running;
+}
+
+function micStarted() {
+  updateBusy();
+  if (mode === 'tuner') {
+    beginSession('tuner');
+    resetTuner();
+    tunerMessage('Listening… play or sing a note');
+  }
+}
+function micStopped() {
+  endSession('tuner');
+  updateBusy();
+  resetTuner();
+  tunerMessage('Press “Start mic”, then play or sing a note');
+  drawTunerHistory(performance.now());
+}
+
+// ===========================================================================
+// Tuner
+// ===========================================================================
+const tnDisplay = document.getElementById('tnDisplay');
+const tnNote = document.getElementById('tnNote');
+const tnOctave = document.getElementById('tnOctave');
+const tnHz = document.getElementById('tnHz');
+const tnCents = document.getElementById('tnCents');
+const tnDirection = document.getElementById('tnDirection');
+const tnNeedle = document.getElementById('tnNeedle');
+const tnZone = document.getElementById('tnZone');
+const tnTicks = document.getElementById('tnTicks');
+const tnHistory = document.getElementById('tnHistory');
+const tnHistCtx = tnHistory.getContext('2d');
+const refValue = document.getElementById('refValue');
+const targetSelect = document.getElementById('targetSelect');
+
+const NOTE_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const TUNER_MIN_HZ = 40;         // E1 is 41.2 Hz (bass guitar's low string)
+const TUNER_MAX_HZ = 1600;
+const TUNER_GATE_DB = -52;       // quieter than this is treated as silence
+const TUNER_CLARITY = 0.82;      // 1 - YIN dip; below this the sound isn't pitched enough
+const TUNER_EVERY_MS = 40;       // 25 detections a second
+const TUNER_HOLD_MS = 700;       // keep the last reading this long after the sound stops
+const IN_TUNE_CENTS = 5;
+const GAUGE_DEG = 68;            // needle swing at ±50 cents
+const HISTORY_S = 8;
+
+const prefs0 = readPrefs();
+let refA4 = clamp(Math.round(Number(prefs0.a4) || 440), 430, 450);
+let targetMidi = Number.isInteger(prefs0.target) ? prefs0.target : null;
+
+const tuner = {
+  lastRun: 0,
+  lastHeard: 0,
+  recent: [],         // last few raw readings (fractional MIDI), for a median
+  smooth: null,       // smoothed fractional MIDI
+  history: [],        // { t, cents, midi } for the strip
+  buf: null,
+  diff: null,
+};
+
+function resetTuner() {
+  tuner.recent.length = 0;
+  tuner.smooth = null;
+  tuner.lastHeard = 0;
+  showTunerIdle();
+}
+
+function tunerMessage(text) {
+  tnHz.textContent = text;
+}
+
+// Fractional MIDI number relative to the chosen A4.
+const hzToMidi = (hz) => 69 + 12 * Math.log2(hz / refA4);
+const midiToHzRef = (m) => refA4 * Math.pow(2, (m - 69) / 12);
+
+// YIN (de Cheveigné & Kawahara 2002): difference function, cumulative mean
+// normalisation, absolute threshold, parabolic refinement. Returns
+// { hz, clarity } or null.
+function detectPitch(data, sampleRate) {
+  const tauMin = Math.max(2, Math.floor(sampleRate / TUNER_MAX_HZ));
+  let tauMax = Math.floor(sampleRate / TUNER_MIN_HZ);
+  let W = Math.min(1024, Math.floor(data.length / 2));
+  tauMax = Math.min(tauMax, data.length - W - 2);
+  if (tauMax <= tauMin + 2) return null;
+  // Use the newest samples.
+  const off = data.length - W - tauMax - 1;
+  if (!tuner.diff || tuner.diff.length < tauMax + 2) tuner.diff = new Float32Array(tauMax + 2);
+  const d = tuner.diff;
+  d[0] = 1;
+  let cum = 0;
+  for (let tau = 1; tau <= tauMax; tau++) {
+    let sum = 0;
+    for (let j = 0; j < W; j++) {
+      const v = data[off + j] - data[off + j + tau];
+      sum += v * v;
+    }
+    cum += sum;
+    d[tau] = cum > 0 ? (sum * tau) / cum : 1;
+  }
+  const threshold = 1 - TUNER_CLARITY;
+  let tau = -1;
+  for (let t = tauMin; t < tauMax; t++) {
+    if (d[t] < threshold) {
+      while (t + 1 < tauMax && d[t + 1] < d[t]) t++;
+      tau = t;
+      break;
+    }
+  }
+  if (tau < 0) return null;
+  const a = d[tau - 1], b = d[tau], c = d[tau + 1];
+  const denom = a - 2 * b + c;
+  const shift = denom > 0 ? clamp((a - c) / (2 * denom), -1, 1) : 0;
+  return { hz: sampleRate / (tau + shift), clarity: 1 - b };
+}
+
+function median(arr) {
+  const s = arr.slice().sort((x, y) => x - y);
+  const m = s.length >> 1;
+  return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2;
+}
+
+function tunerFrame(now) {
+  if (now - tuner.lastRun >= TUNER_EVERY_MS && analyser) {
+    tuner.lastRun = now;
+    const n = analyser.fftSize;
+    if (!tuner.buf || tuner.buf.length !== n) tuner.buf = new Float32Array(n);
+    analyser.getFloatTimeDomainData(tuner.buf);
+    // Level of the part YIN looks at.
+    const span = Math.min(n, 4096);
+    let sum = 0;
+    for (let i = n - span; i < n; i++) sum += tuner.buf[i] * tuner.buf[i];
+    const db = 20 * Math.log10(Math.sqrt(sum / span) + 1e-9);
+    const res = db > TUNER_GATE_DB ? detectPitch(tuner.buf, audioCtx.sampleRate) : null;
+    if (res) acceptReading(hzToMidi(res.hz), now);
+    else if (tuner.smooth !== null && now - tuner.lastHeard > TUNER_HOLD_MS) {
+      tuner.smooth = null;
+      tuner.recent.length = 0;
+      showTunerIdle(true);
+    }
+  }
+  drawTunerHistory(now);
+}
+
+function acceptReading(m, now) {
+  // A new note (or an octave jump) restarts the smoothing so the readout moves at once.
+  if (tuner.smooth !== null && Math.abs(m - tuner.smooth) > 0.6) {
+    tuner.recent.length = 0;
+    tuner.smooth = null;
+  }
+  tuner.recent.push(m);
+  if (tuner.recent.length > 5) tuner.recent.shift();
+  const med = median(tuner.recent);
+  tuner.smooth = tuner.smooth === null ? med : tuner.smooth + (med - tuner.smooth) * 0.35;
+  tuner.lastHeard = now;
+  showTunerReading(tuner.smooth, now);
+}
+
+function showTunerReading(m, now) {
+  const nearest = Math.round(m);
+  const ref = targetMidi !== null ? targetMidi : nearest;
+  const cents = (m - ref) * 100;
+  const hz = midiToHzRef(m);
+  tnNote.textContent = NOTE_NAMES[((nearest % 12) + 12) % 12];
+  tnOctave.textContent = String(Math.floor(nearest / 12) - 1);
+  tnHz.textContent = targetMidi !== null
+    ? `${hz.toFixed(1)} Hz · target ${NOTE_NAMES[((targetMidi % 12) + 12) % 12]}${Math.floor(targetMidi / 12) - 1} (${midiToHzRef(targetMidi).toFixed(1)} Hz)`
+    : `${hz.toFixed(1)} Hz`;
+  const rc = Math.round(cents);
+  tnCents.textContent = `${rc > 0 ? '+' : rc < 0 ? '−' : '±'}${Math.abs(rc)} cents`;
+  const abs = Math.abs(cents);
+  tnDisplay.classList.remove('idle');
+  tnDisplay.classList.toggle('intune', abs <= IN_TUNE_CENTS);
+  tnDisplay.classList.toggle('close', abs > IN_TUNE_CENTS && abs <= 20);
+  tnDisplay.classList.toggle('off', abs > 20);
+  if (abs <= IN_TUNE_CENTS) tnDirection.textContent = 'In tune';
+  else if (abs > 50 && targetMidi !== null) {
+    const semis = Math.round(Math.abs(m - targetMidi));
+    tnDirection.textContent = `${cents < 0 ? 'Go higher' : 'Go lower'}${semis >= 1 ? ` · ${semis} semitone${semis === 1 ? '' : 's'} away` : ''}`;
+  } else tnDirection.textContent = cents < 0 ? 'Flat · tune up' : 'Sharp · tune down';
+  tnNeedle.style.transform = `rotate(${(clamp(cents, -50, 50) / 50) * GAUGE_DEG}deg)`;
+
+  tuner.history.push({ t: now, cents, midi: nearest });
+  pruneHistory(now);
+}
+
+function showTunerIdle(keepNote) {
+  tnDisplay.classList.remove('intune', 'close', 'off');
+  tnDisplay.classList.add('idle');
+  if (!keepNote) { tnNote.textContent = '–'; tnOctave.textContent = ''; }
+  tnCents.innerHTML = '&nbsp;';
+  tnDirection.innerHTML = '&nbsp;';
+  tnNeedle.style.transform = 'rotate(0deg)';
+  if (running && keepNote) tnHz.textContent = 'Listening…';
+}
+
+function pruneHistory(now) {
+  const cutoff = now - HISTORY_S * 1000;
+  let i = 0;
+  while (i < tuner.history.length && tuner.history[i].t < cutoff) i++;
+  if (i) tuner.history.splice(0, i);
+}
+
+function drawTunerHistory(now) {
+  if (mode !== 'tuner') return;
+  const dpr = fitCanvasToDisplaySize(tnHistory);
+  const w = tnHistory.width, h = tnHistory.height;
+  const c = tnHistCtx;
+  c.clearRect(0, 0, w, h);
+  const yFor = (cents) => h / 2 - (clamp(cents, -50, 50) / 50) * (h / 2 - 6 * dpr);
+  // In-tune band and centre line.
+  c.fillStyle = 'rgba(102, 187, 106, 0.14)';
+  c.fillRect(0, yFor(IN_TUNE_CENTS), w, yFor(-IN_TUNE_CENTS) - yFor(IN_TUNE_CENTS));
+  c.strokeStyle = 'rgba(255,255,255,0.18)';
+  c.lineWidth = 1 * dpr;
+  c.beginPath();
+  c.moveTo(0, h / 2); c.lineTo(w, h / 2);
+  c.stroke();
+  c.fillStyle = 'rgba(138,147,163,0.7)';
+  c.font = `${10 * dpr}px -apple-system, sans-serif`;
+  c.textBaseline = 'top';
+  c.fillText('sharp', 6 * dpr, 4 * dpr);
+  c.textBaseline = 'bottom';
+  c.fillText('flat', 6 * dpr, h - 3 * dpr);
+
+  pruneHistory(now);
+  const pts = tuner.history;
+  if (!pts.length) return;
+  const xFor = (t) => w - ((now - t) / (HISTORY_S * 1000)) * w;
+  c.lineWidth = 2 * dpr;
+  c.lineJoin = 'round';
+  c.lineCap = 'round';
+  for (let i = 1; i < pts.length; i++) {
+    const p0 = pts[i - 1], p1 = pts[i];
+    // Break across silences and note changes.
+    if (p1.t - p0.t > 200 || p1.midi !== p0.midi && targetMidi === null) continue;
+    const a = Math.abs((p0.cents + p1.cents) / 2);
+    c.strokeStyle = a <= IN_TUNE_CENTS ? '#7ee08a' : a <= 20 ? '#e9d67a' : '#ff8a86';
+    c.beginPath();
+    c.moveTo(xFor(p0.t), yFor(p0.cents));
+    c.lineTo(xFor(p1.t), yFor(p1.cents));
+    c.stroke();
+  }
+}
+
+// Gauge: ticks every 10 cents, labels at −50 / 0 / +50, the ±5 cent zone.
+function buildGauge() {
+  const cx = 160, cy = 164, r = 140;
+  const ns = 'http://www.w3.org/2000/svg';
+  const pt = (deg, rad) => {
+    const a = (deg - 90) * Math.PI / 180;
+    return [cx + rad * Math.cos(a), cy + rad * Math.sin(a)];
+  };
+  for (let cents = -50; cents <= 50; cents += 5) {
+    const deg = (cents / 50) * GAUGE_DEG;
+    const major = cents % 50 === 0;
+    const mid = cents % 10 === 0;
+    const [x1, y1] = pt(deg, r - (major ? 18 : mid ? 12 : 7));
+    const [x2, y2] = pt(deg, r);
+    const line = document.createElementNS(ns, 'line');
+    line.setAttribute('x1', x1.toFixed(1)); line.setAttribute('y1', y1.toFixed(1));
+    line.setAttribute('x2', x2.toFixed(1)); line.setAttribute('y2', y2.toFixed(1));
+    if (major) line.setAttribute('class', 'major');
+    if (!mid && !major) line.style.opacity = '0.6';
+    tnTicks.appendChild(line);
+    if (major) {
+      const [tx, ty] = pt(deg, r + 14);
+      const text = document.createElementNS(ns, 'text');
+      text.setAttribute('x', tx.toFixed(1)); text.setAttribute('y', (ty + 4).toFixed(1));
+      text.textContent = cents === 0 ? '0' : cents < 0 ? '−50' : '+50';
+      tnTicks.appendChild(text);
+    }
+  }
+  const z = (IN_TUNE_CENTS / 50) * GAUGE_DEG;
+  const [ax, ay] = pt(-z, r + 2), [bx, by] = pt(z, r + 2);
+  const [cx2, cy2] = pt(z, r - 30), [dx, dy] = pt(-z, r - 30);
+  tnZone.setAttribute('d',
+    `M${ax.toFixed(1)},${ay.toFixed(1)} A${r + 2},${r + 2} 0 0 1 ${bx.toFixed(1)},${by.toFixed(1)} ` +
+    `L${cx2.toFixed(1)},${cy2.toFixed(1)} A${r - 30},${r - 30} 0 0 0 ${dx.toFixed(1)},${dy.toFixed(1)} Z`);
+}
+
+function setRef(v) {
+  refA4 = clamp(Math.round(v), 430, 450);
+  refValue.textContent = `${refA4} Hz`;
+  document.getElementById('refDown').disabled = refA4 <= 430;
+  document.getElementById('refUp').disabled = refA4 >= 450;
+  savePrefs({ a4: refA4 });
+  fillTargetOptions();
+  tuner.recent.length = 0;
+  tuner.smooth = null;
+}
+
+function fillTargetOptions() {
+  const keep = targetMidi;
+  targetSelect.innerHTML = '<option value="">Nearest note</option>';
+  for (let m = 28; m <= 96; m++) {   // E1 .. C7
+    const opt = document.createElement('option');
+    opt.value = String(m);
+    opt.textContent = `${NOTE_NAMES[m % 12]}${Math.floor(m / 12) - 1} · ${midiToHzRef(m).toFixed(1)} Hz`;
+    targetSelect.appendChild(opt);
+  }
+  targetSelect.value = keep === null ? '' : String(keep);
+}
+
+targetSelect.addEventListener('change', () => {
+  targetMidi = targetSelect.value === '' ? null : parseInt(targetSelect.value, 10);
+  savePrefs({ target: targetMidi });
+  tuner.history.length = 0;
+});
+
+// ===========================================================================
+// Metronome
+// ===========================================================================
+const mtBeats = document.getElementById('mtBeats');
+const mtBpm = document.getElementById('mtBpm');
+const mtMarking = document.getElementById('mtMarking');
+const bpmSlider = document.getElementById('bpmSlider');
+const beatsValue = document.getElementById('beatsValue');
+const subChips = document.getElementById('subChips');
+const metroBtn = document.getElementById('metroBtn');
+const tapBtn = document.getElementById('tapBtn');
+
+const LOOKAHEAD_MS = 25;        // how often the scheduler wakes up
+const SCHEDULE_AHEAD_S = 0.12;  // how far ahead it books clicks on the audio clock
+const HIDDEN_AHEAD_S = 1.5;     // background tabs wake timers only ~once a second
+
+const metro = {
+  ctx: null,
+  out: null,
+  noise: null,
+  running: false,
+  bpm: clamp(Math.round(Number(prefs0.bpm) || 120), 30, 240),
+  beats: clamp(Math.round(Number(prefs0.beats) || 4), 1, 12),
+  sub: [1, 2, 3, 4].includes(prefs0.sub) ? prefs0.sub : 1,
+  nextTime: 0,
+  beat: 0,
+  subIdx: 0,
+  timer: null,
+  raf: null,
+  queue: [],       // clicks booked but not yet shown: { time, beat, sub }
+  log: [],         // booked clicks, for testing: { time, beat, sub }
+  shownBeat: -1,
+};
+
+function tempoMarking(bpm) {
+  if (bpm < 40) return 'Grave';
+  if (bpm < 60) return 'Largo';
+  if (bpm < 66) return 'Larghetto';
+  if (bpm < 76) return 'Adagio';
+  if (bpm < 108) return 'Andante';
+  if (bpm < 120) return 'Moderato';
+  if (bpm < 168) return 'Allegro';
+  if (bpm < 177) return 'Vivace';
+  if (bpm < 200) return 'Presto';
+  return 'Prestissimo';
+}
+
+function setBpm(v) {
+  metro.bpm = clamp(Math.round(v), 30, 240);
+  mtBpm.textContent = String(metro.bpm);
+  bpmSlider.value = String(metro.bpm);
+  mtMarking.textContent = tempoMarking(metro.bpm);
+  document.getElementById('bpmDown').disabled = metro.bpm <= 30;
+  document.getElementById('bpmUp').disabled = metro.bpm >= 240;
+  savePrefs({ bpm: metro.bpm });
+}
+
+function setBeats(v) {
+  metro.beats = clamp(Math.round(v), 1, 12);
+  beatsValue.textContent = String(metro.beats);
+  document.getElementById('beatsDown').disabled = metro.beats <= 1;
+  document.getElementById('beatsUp').disabled = metro.beats >= 12;
+  if (metro.beat >= metro.beats) metro.beat = 0;
+  mtBeats.innerHTML = '';
+  for (let i = 0; i < metro.beats; i++) {
+    const d = document.createElement('span');
+    d.className = 'mtDot' + (i === 0 && metro.beats > 1 ? ' accent' : '');
+    mtBeats.appendChild(d);
+  }
+  metro.shownBeat = -1;
+  savePrefs({ beats: metro.beats });
+}
+
+function setSub(v) {
+  metro.sub = [1, 2, 3, 4].includes(v) ? v : 1;
+  if (metro.subIdx >= metro.sub) metro.subIdx = 0;
+  subChips.querySelectorAll('button').forEach((b) => {
+    const on = Number(b.dataset.sub) === metro.sub;
+    b.setAttribute('aria-checked', on ? 'true' : 'false');
+    b.tabIndex = on ? 0 : -1;
+  });
+  savePrefs({ sub: metro.sub });
+}
+
+function ensureMetroAudio() {
+  if (metro.ctx) return metro.ctx;
+  const ac = new (window.AudioContext || window.webkitAudioContext)({ latencyHint: 'interactive' });
+  metro.ctx = ac;
+  metro.out = ac.createGain();
+  metro.out.gain.value = 0.9;
+  metro.out.connect(ac.destination);
+  // 60 ms of white noise, generated once, for the click's attack.
+  const len = Math.floor(ac.sampleRate * 0.06);
+  metro.noise = ac.createBuffer(1, len, ac.sampleRate);
+  const ch = metro.noise.getChannelData(0);
+  for (let i = 0; i < len; i++) ch[i] = Math.random() * 2 - 1;
+  return ac;
+}
+
+// One click: a short pitched blip plus a filtered noise tick, woodblock-ish.
+// Accent (first beat) is higher and louder; subdivisions are softer and lower.
+function scheduleClick(time, kind) {
+  const ac = metro.ctx;
+  const spec = kind === 'accent' ? { f: 1760, vol: 0.9, dec: 0.06 }
+    : kind === 'beat' ? { f: 1175, vol: 0.62, dec: 0.045 }
+      : { f: 880, vol: 0.28, dec: 0.03 };
+
+  const osc = ac.createOscillator();
+  osc.type = 'triangle';
+  osc.frequency.setValueAtTime(spec.f, time);
+  osc.frequency.exponentialRampToValueAtTime(spec.f * 0.92, time + spec.dec);
+  const g = ac.createGain();
+  g.gain.setValueAtTime(0.0001, time);
+  g.gain.exponentialRampToValueAtTime(spec.vol, time + 0.0015);
+  g.gain.exponentialRampToValueAtTime(0.0001, time + spec.dec);
+  osc.connect(g).connect(metro.out);
+  osc.start(time);
+  osc.stop(time + spec.dec + 0.02);
+
+  const n = ac.createBufferSource();
+  n.buffer = metro.noise;
+  const bp = ac.createBiquadFilter();
+  bp.type = 'bandpass';
+  bp.frequency.value = spec.f * 2.2;
+  bp.Q.value = 1.4;
+  const ng = ac.createGain();
+  ng.gain.setValueAtTime(spec.vol * 0.7, time);
+  ng.gain.exponentialRampToValueAtTime(0.0001, time + 0.018);
+  n.connect(bp).connect(ng).connect(metro.out);
+  n.start(time);
+  n.stop(time + 0.03);
+}
+
+function scheduler() {
+  const ac = metro.ctx;
+  const ahead = document.hidden ? HIDDEN_AHEAD_S : SCHEDULE_AHEAD_S;
+  // If the clock ran past us (a stalled tab), skip ahead instead of firing a burst.
+  if (metro.nextTime < ac.currentTime - 0.05) metro.nextTime = ac.currentTime + 0.05;
+  while (metro.nextTime < ac.currentTime + ahead) {
+    const kind = metro.subIdx > 0 ? 'sub' : metro.beat === 0 && metro.beats > 1 ? 'accent' : 'beat';
+    scheduleClick(metro.nextTime, kind);
+    const entry = { time: metro.nextTime, beat: metro.beat, sub: metro.subIdx };
+    metro.queue.push(entry);
+    metro.log.push(entry);
+    if (metro.log.length > 4000) metro.log.splice(0, 1000);
+    // Advance by one subdivision of the current tempo (read each step, so tempo
+    // changes take effect on the next click).
+    metro.nextTime += 60 / metro.bpm / metro.sub;
+    metro.subIdx++;
+    if (metro.subIdx >= metro.sub) {
+      metro.subIdx = 0;
+      metro.beat = (metro.beat + 1) % metro.beats;
+    }
+  }
+}
+
+function metroVisual() {
+  if (!metro.running) return;
+  const ac = metro.ctx;
+  const now = ac.currentTime - (ac.outputLatency || ac.baseLatency || 0);
+  let cur = null;
+  while (metro.queue.length && metro.queue[0].time <= now) cur = metro.queue.shift();
+  if (cur && cur.sub === 0 && cur.beat !== metro.shownBeat) showBeat(cur.beat);
+  metro.raf = requestAnimationFrame(metroVisual);
+}
+
+function showBeat(b) {
+  metro.shownBeat = b;
+  const dots = mtBeats.children;
+  for (let i = 0; i < dots.length; i++) dots[i].classList.toggle('on', i === b);
+}
+
+async function startMetronome() {
+  const ac = ensureMetroAudio();
+  if (ac.state === 'suspended') { try { await ac.resume(); } catch (_) {} }
+  metro.running = true;
+  metro.beat = 0;
+  metro.subIdx = 0;
+  metro.queue.length = 0;
+  metro.nextTime = ac.currentTime + 0.08;
+  scheduler();
+  metro.timer = setInterval(scheduler, LOOKAHEAD_MS);
+  metro.raf = requestAnimationFrame(metroVisual);
+  metroBtn.textContent = 'Stop';
+  metroBtn.classList.add('recording');
+  beginSession('metronome');
+  updateBusy();
+}
+
+function stopMetronome() {
+  metro.running = false;
+  clearInterval(metro.timer);
+  metro.timer = null;
+  if (metro.raf) cancelAnimationFrame(metro.raf);
+  metro.raf = null;
+  metro.queue.length = 0;
+  // Silence anything already booked by swapping in a fresh output node.
+  if (metro.ctx) {
+    const old = metro.out;
+    old.gain.setValueAtTime(0, metro.ctx.currentTime);
+    setTimeout(() => old.disconnect(), 300);
+    metro.out = metro.ctx.createGain();
+    metro.out.gain.value = 0.9;
+    metro.out.connect(metro.ctx.destination);
+  }
+  showBeat(-1);
+  metroBtn.textContent = 'Start';
+  metroBtn.classList.remove('recording');
+  endSession('metronome');
+  updateBusy();
+}
+
+function toggleMetronome() {
+  if (metro.running) stopMetronome();
+  else startMetronome();
+}
+
+// Tap tempo: average the gaps between the last few taps.
+const taps = [];
+let tapFlash = null;
+function tapTempo() {
+  const t = performance.now();
+  if (taps.length && t - taps[taps.length - 1] > 2000) taps.length = 0;
+  taps.push(t);
+  if (taps.length > 6) taps.shift();
+  if (taps.length >= 2) {
+    const avg = (taps[taps.length - 1] - taps[0]) / (taps.length - 1);
+    setBpm(60000 / avg);
+  }
+  tapBtn.classList.add('tapped');
+  clearTimeout(tapFlash);
+  tapFlash = setTimeout(() => tapBtn.classList.remove('tapped'), 120);
+}
+tapBtn.addEventListener('pointerdown', (e) => { if (e.button === 0) tapTempo(); });
+tapBtn.addEventListener('click', (e) => { if (e.detail === 0) tapTempo(); }); // keyboard Enter
+
+// −/+ buttons: a press steps once, holding repeats.
+function stepperButton(id, fn) {
+  const el = document.getElementById(id);
+  let delay = null, rep = null;
+  const stop = () => { clearTimeout(delay); clearInterval(rep); delay = rep = null; };
+  el.addEventListener('pointerdown', (e) => {
+    if (e.button !== 0) return;
+    fn();
+    stop();
+    delay = setTimeout(() => { rep = setInterval(() => { if (el.disabled) stop(); else fn(); }, 70); }, 420);
+  });
+  ['pointerup', 'pointerleave', 'pointercancel', 'blur'].forEach((t) => el.addEventListener(t, stop));
+  el.addEventListener('click', (e) => { if (e.detail === 0) fn(); });
+  el.addEventListener('contextmenu', (e) => e.preventDefault());
+}
+stepperButton('bpmDown', () => setBpm(metro.bpm - 1));
+stepperButton('bpmUp', () => setBpm(metro.bpm + 1));
+stepperButton('beatsDown', () => setBeats(metro.beats - 1));
+stepperButton('beatsUp', () => setBeats(metro.beats + 1));
+stepperButton('refDown', () => setRef(refA4 - 1));
+stepperButton('refUp', () => setRef(refA4 + 1));
+
+bpmSlider.addEventListener('input', () => setBpm(Number(bpmSlider.value)));
+subChips.addEventListener('click', (e) => {
+  const b = e.target.closest('button[data-sub]');
+  if (b) setSub(Number(b.dataset.sub));
+});
+subChips.addEventListener('keydown', (e) => {
+  if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+  const opts = [1, 2, 3, 4];
+  const i = (opts.indexOf(metro.sub) + (e.key === 'ArrowRight' ? 1 : 3)) % 4;
+  setSub(opts[i]);
+  subChips.querySelector(`[data-sub="${opts[i]}"]`).focus();
+  e.preventDefault();
+});
+metroBtn.addEventListener('click', (e) => {
+  // Space is handled globally; ignore the synthetic click it would also cause.
+  toggleMetronome();
+});
+
+document.addEventListener('visibilitychange', () => {
+  if (metro.running && !document.hidden) scheduler();
+});
+
+// For tests and debugging in the console.
+window.micDebug = { metro, tuner, detectPitch, get mode() { return mode; } };
+
+function initModes() {
+  buildGauge();
+  setRef(refA4);
+  setBpm(metro.bpm);
+  setBeats(metro.beats);
+  setSub(metro.sub);
+  const requested = new URLSearchParams(location.search).get('mode');
+  setMode(MODES.includes(requested) ? requested : 'spectrogram', { updateUrl: false });
+  window.addEventListener('resize', () => { if (mode === 'tuner') drawTunerHistory(performance.now()); });
+}
+
 // initial idle paint
 updateScaleText();
+initModes();
 draw();

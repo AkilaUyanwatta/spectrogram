@@ -13,6 +13,7 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="spectro.css">
 <link rel="stylesheet" href="ui.css">
 </head>
 <body class="page-player">
@@ -56,6 +57,37 @@
   <section id="overviewSection">
     <div id="overviewLabel">Full track: click or tap to jump there</div>
     <canvas id="overviewCanvas"></canvas>
+  </section>
+
+  <section id="melodyPanel" aria-label="Melody" hidden>
+    <div class="mRow" id="melodyTop">
+      <button type="button" id="findMelodyBtn" class="fileBtn">Find melody</button>
+      <div id="melodyProgress" hidden><span id="melodyProgressText">Finding the melody…</span><b><i id="melodyProgressBar"></i></b></div>
+      <label class="mPill" id="showMelodyWrap" hidden><input type="checkbox" id="showMelodyToggle" checked> Show melody</label>
+      <span id="melodyStatus" class="mMuted"></span>
+    </div>
+    <div id="passageBox" hidden>
+      <div class="mRow" id="passageRow">
+        <span id="passageLabel"><span class="mMuted">Passage</span> <b id="passageRange">0:00–0:10</b> <span id="passageCount" class="mMuted"></span></span>
+        <button type="button" id="useHereBtn" class="fileBtn">Use 10 s from here</button>
+        <div class="mNudge" role="group" aria-label="Move the start of the passage">
+          <span class="mMuted">Start</span>
+          <button type="button" class="fileBtn" data-edge="start" data-step="-1" aria-label="Start 1 second earlier">−1 s</button>
+          <button type="button" class="fileBtn" data-edge="start" data-step="1" aria-label="Start 1 second later">+1 s</button>
+        </div>
+        <div class="mNudge" role="group" aria-label="Move the end of the passage">
+          <span class="mMuted">End</span>
+          <button type="button" class="fileBtn" data-edge="end" data-step="-1" aria-label="End 1 second earlier">−1 s</button>
+          <button type="button" class="fileBtn" data-edge="end" data-step="1" aria-label="End 1 second later">+1 s</button>
+        </div>
+      </div>
+      <div class="mRow" id="passageActions">
+        <ol id="noteList" aria-label="Notes in the passage"></ol>
+        <label class="mPill"><input type="checkbox" id="withSongToggle" checked> With song</label>
+        <button type="button" id="playMelodyBtn" class="fileBtn">Play melody</button>
+        <a id="toTrainBtn" class="fileBtn" href="train.html?ex=spectro">Practise in Train</a>
+      </div>
+    </div>
   </section>
 
   <script src="practice.js"></script>

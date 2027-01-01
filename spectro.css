@@ -1,0 +1,102 @@
+/* Spectro page: the melody panel under the full-track overview. */
+
+.page-player #melodyPanel {
+  flex-shrink: 0;
+  background: var(--panel);
+  border-top: 1px solid var(--border);
+  padding: 8px 16px 10px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.page-player #melodyPanel[hidden], .page-player #passageBox[hidden],
+.page-player #melodyProgress[hidden], .page-player .mPill[hidden],
+.page-player #findMelodyBtn[hidden] { display: none; }
+
+.page-player .mRow {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 10px;
+  min-width: 0;
+}
+.page-player #passageBox { display: flex; flex-direction: column; gap: 8px; }
+
+.page-player .mMuted { color: var(--muted); font-size: 12px; }
+.page-player #melodyStatus { flex: 1 1 200px; min-width: 0; }
+
+.page-player #melodyProgress { display: flex; align-items: center; gap: 10px; flex: 0 1 320px; font-size: 12px; color: var(--muted); }
+.page-player #melodyProgress span { white-space: nowrap; font-variant-numeric: tabular-nums; }
+.page-player #melodyProgress b { flex: 1; min-width: 80px; height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.page-player #melodyProgress i { display: block; height: 100%; width: 0; background: var(--accent); border-radius: 3px; transition: width 0.15s linear; }
+
+/* Pills, in the look of the other pages' mode tabs. */
+.page-player .mPill {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  cursor: pointer;
+  user-select: none;
+  white-space: nowrap;
+}
+.page-player .mPill:hover { color: var(--text); }
+.page-player .mPill:has(input:checked) { color: var(--text); border-color: var(--border-strong); }
+
+.page-player #passageLabel { font-size: 13px; white-space: nowrap; }
+.page-player #passageRange { font-family: var(--rounded); font-weight: 700; font-size: 15px; color: var(--text); font-variant-numeric: tabular-nums; }
+
+.page-player .mNudge { display: inline-flex; align-items: center; gap: 4px; }
+.page-player .mNudge .mMuted { margin-right: 2px; }
+.page-player .mNudge .fileBtn { padding: 0 10px; font-variant-numeric: tabular-nums; }
+
+/* The passage's notes: one scrolling line of chips. */
+.page-player #noteList {
+  list-style: none;
+  margin: 0;
+  padding: 2px 0;
+  display: flex;
+  gap: 4px;
+  flex: 1 1 240px;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: thin;
+}
+.page-player #noteList li {
+  flex-shrink: 0;
+  font-family: var(--rounded);
+  font-weight: 600;
+  font-size: 13px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: rgba(79, 195, 247, 0.12);
+  border: 1px solid rgba(79, 195, 247, 0.35);
+  color: var(--text);
+}
+.page-player #noteList li.mEmpty { background: none; border-color: var(--border); color: var(--muted); font-family: inherit; font-weight: 400; }
+
+.page-player #toTrainBtn { text-decoration: none; border-color: rgba(79, 195, 247, 0.55); color: var(--accent); }
+.page-player #toTrainBtn.disabled { opacity: 0.4; pointer-events: none; }
+
+/* Dragging on the overview selects a passage, so it shouldn't scroll the page. */
+.page-player #overviewCanvas { touch-action: none; }
+
+@media (max-width: 720px) {
+  .page-player #melodyPanel { padding: 8px 12px 10px; gap: 6px; }
+  .page-player #findMelodyBtn { flex: 1 1 100%; }
+  .page-player #melodyProgress { flex: 1 1 100%; }
+  .page-player #melodyStatus { flex: 1 1 0; font-size: 12px; }
+  .page-player #passageRow { gap: 6px 8px; }
+  .page-player #passageLabel { flex: 1 1 auto; }
+  .page-player .mNudge { flex: 1 1 40%; justify-content: flex-start; }
+  .page-player .mNudge .fileBtn { flex: 1; padding: 0 6px; }
+  .page-player #noteList { flex: 1 1 100%; order: -1; }
+  .page-player #playMelodyBtn, .page-player #toTrainBtn { flex: 1 1 auto; }
+}

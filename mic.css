@@ -18,7 +18,7 @@
 }
 
 select {
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 6px 8px;
@@ -36,7 +36,7 @@ select {
 #levelOuter {
   width: 90px;
   height: 8px;
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   border-radius: 4px;
   overflow: hidden;
@@ -90,7 +90,7 @@ select {
 
 #scaleText {
   margin-left: 14px;
-  color: #5c6675;
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 
@@ -107,3 +107,238 @@ select {
   text-decoration: none;
 }
 .sideLink:hover { color: var(--accent); }
+
+/* =============================================================================
+   Modes: Spectrogram / Tuner / Metronome
+   ============================================================================= */
+
+body.page-mic #modeTabs { display: flex; gap: 4px; }
+body.page-mic #modeTabs button, body.page-mic #subChips button {
+  background: none;
+  border: 1px solid var(--border);
+  color: var(--muted);
+  padding: 6px 14px;
+  min-height: 32px;
+  border-radius: 999px;
+  font-family: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+body.page-mic #modeTabs button:hover, body.page-mic #subChips button:hover { color: var(--text); }
+body.page-mic #modeTabs button[aria-selected="true"], body.page-mic #subChips button[aria-checked="true"] {
+  color: #06121a; background: var(--accent); border-color: var(--accent);
+}
+
+/* What each mode shows in the toolbar. */
+body.page-mic.mode-tuner #freezeBtn, body.page-mic.mode-tuner #axisLabel, body.page-mic.mode-tuner #sliders, body.page-mic.mode-tuner #scaleText, body.page-mic.mode-metronome #micControls, body.page-mic.mode-metronome #levelWrap, body.page-mic.mode-metronome #sliders, body.page-mic.mode-metronome #statusBar { display: none !important; }
+body.page-mic:not(.mode-spectrogram) #stage { display: none; }
+
+body.page-mic .toolView {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  padding: 18px 16px 28px;
+  padding-left: max(16px, env(safe-area-inset-left));
+  padding-right: max(16px, env(safe-area-inset-right));
+}
+body.page-mic .toolView:not([hidden]) { display: flex; flex-direction: column; }
+body.page-mic .toolView[hidden] { display: none; }
+
+body.page-mic .tnSmall { font-size: 12px; color: var(--muted); }
+body.page-mic .tnLabel { font-size: 12px; color: var(--muted); }
+body.page-mic .tnField { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+
+body.page-mic .stepper { display: flex; align-items: center; gap: 6px; }
+body.page-mic .stepBtn { width: var(--tap); min-width: var(--tap); padding: 0; font-size: 20px; line-height: 1; font-family: var(--rounded); }
+body.page-mic .stepper output {
+  min-width: 64px;
+  text-align: center;
+  font-family: var(--rounded);
+  font-size: 17px;
+  font-weight: 650;
+  font-variant-numeric: tabular-nums;
+}
+
+/* ----- Tuner -------------------------------------------------------------------- */
+
+body.page-mic .tnInner {
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 14px;
+}
+
+body.page-mic #tnDisplay {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  --tn-color: var(--text);
+}
+body.page-mic #tnNoteRow {
+  font-family: var(--rounded);
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--tn-color);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  min-height: 1em;
+  font-size: clamp(72px, 15vh, 140px);
+  transition: color 0.15s;
+}
+body.page-mic #tnNote { letter-spacing: -0.02em; }
+body.page-mic #tnOctave {
+  font-size: 0.36em;
+  margin-top: 0.12em;
+  margin-left: 0.04em;
+  color: var(--muted);
+  font-weight: 600;
+}
+body.page-mic #tnHz {
+  margin-top: 6px;
+  font-size: 14px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  min-height: 20px;
+}
+body.page-mic #tnGauge { width: 100%; max-width: min(400px, 44vh); margin-top: 4px; overflow: visible; }
+body.page-mic #tnTicks line { stroke: var(--border-strong); stroke-width: 2; stroke-linecap: round; }
+body.page-mic #tnTicks line.major { stroke: var(--muted); stroke-width: 2.5; }
+body.page-mic #tnTicks text { fill: var(--faint); font-size: 12px; font-family: var(--rounded); text-anchor: middle; }
+body.page-mic #tnZone { fill: rgba(102, 187, 106, 0.16); stroke: rgba(102, 187, 106, 0.35); stroke-width: 1; transition: fill 0.15s, stroke 0.15s; }
+body.page-mic #tnNeedle { transform-origin: 160px 164px; transition: transform 0.09s linear; }
+body.page-mic #tnNeedle line { stroke: var(--tn-color); stroke-width: 4; stroke-linecap: round; transition: stroke 0.15s; }
+body.page-mic #tnNeedle circle { fill: var(--tn-color); transition: fill 0.15s; }
+body.page-mic #tnCents {
+  font-family: var(--rounded);
+  font-size: 26px;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--tn-color);
+  margin-top: -4px;
+}
+body.page-mic #tnDirection { font-size: 13px; color: var(--muted); min-height: 18px; margin-top: 2px; }
+
+body.page-mic #tnDisplay.intune { --tn-color: #7ee08a; }
+body.page-mic #tnDisplay.intune #tnZone { fill: rgba(102, 187, 106, 0.55); stroke: #7ee08a; }
+body.page-mic #tnDisplay.close { --tn-color: #e9d67a; }
+body.page-mic #tnDisplay.off { --tn-color: #ff8a86; }
+body.page-mic #tnDisplay.idle #tnNoteRow, body.page-mic #tnDisplay.idle #tnNeedle, body.page-mic #tnDisplay.idle #tnCents { opacity: 0.35; }
+body.page-mic #tnDisplay.idle { --tn-color: var(--muted); }
+
+body.page-mic #tnHistoryWrap { display: flex; flex-direction: column; gap: 6px; }
+body.page-mic #tnHistory {
+  width: 100%;
+  height: 76px;
+  display: block;
+  background: var(--panel);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+
+body.page-mic #tnSettings {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  justify-content: center;
+  padding-top: 4px;
+}
+body.page-mic #tnSettings select { min-width: 160px; }
+body.page-mic .mtInner .stepBtn { width: 48px; min-height: 48px; font-size: 24px; }
+
+/* ----- Metronome -------------------------------------------------------------------- */
+
+body.page-mic .mtInner {
+  width: 100%;
+  max-width: 520px;
+  margin: auto;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 18px;
+}
+
+body.page-mic #mtBeats {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 10px;
+  min-height: 44px;
+  padding-top: 6px;
+}
+body.page-mic .mtDot {
+  width: 30px;
+  height: 30px;
+  border-radius: 50%;
+  background: var(--raised);
+  border: 2px solid var(--border-strong);
+  transition: background-color 0.06s, border-color 0.06s, transform 0.08s;
+}
+body.page-mic .mtDot.accent { border-color: var(--violet); }
+body.page-mic .mtDot.on { background: var(--accent); border-color: var(--accent); transform: scale(1.18); }
+body.page-mic .mtDot.accent.on { background: var(--violet); border-color: var(--violet); }
+@media (prefers-reduced-motion: reduce) { body.page-mic .mtDot.on { transform: none; } }
+
+body.page-mic #mtTempo {
+  display: flex;
+  align-items: baseline;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: 4px 10px;
+}
+body.page-mic #mtBpm {
+  font-family: var(--rounded);
+  font-size: clamp(72px, 16vh, 120px);
+  font-weight: 700;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+body.page-mic #mtBpmUnit { font-family: var(--rounded); font-size: 18px; color: var(--muted); font-weight: 600; }
+body.page-mic #mtMarking { flex-basis: 100%; text-align: center; font-size: 14px; color: var(--muted); font-style: italic; }
+
+body.page-mic #mtTempoRow { display: flex; align-items: center; gap: 12px; }
+body.page-mic #mtTempoRow input[type="range"] { flex: 1; min-width: 0; height: var(--tap); }
+body.page-mic #mtTempoRow .stepBtn { width: 48px; min-height: 48px; font-size: 24px; }
+
+body.page-mic #mtRow2 { display: flex; align-items: flex-end; justify-content: space-between; gap: 14px; flex-wrap: wrap; }
+body.page-mic #tapBtn { min-height: 48px; min-width: 132px; font-size: 15px; }
+body.page-mic #tapBtn.tapped { border-color: var(--accent); color: var(--accent); }
+
+body.page-mic #subChips { display: flex; gap: 6px; flex-wrap: wrap; }
+body.page-mic #subChips button { flex: 1 1 0; min-height: var(--tap); }
+
+body.page-mic #metroBtn { min-height: 56px; font-size: 18px; border-radius: 12px; }
+body.page-mic #metroBtn.recording { background: rgba(255, 138, 134, 0.12); border-color: #b3423f; color: #ff8a86; }
+body.page-mic #mtKeys { text-align: center; margin: -6px 0 0; }
+@media (pointer: coarse) { body.page-mic #mtKeys { display: none; } }
+
+/* ----- Phones ------------------------------------------------------------------ */
+
+@media (max-width: 720px) {
+  body.page-mic .page-mic #modeTabs { flex: 1 1 100%; }
+  body.page-mic .page-mic #modeTabs button { flex: 1 1 0; min-height: var(--tap); padding: 6px 8px; }
+  /* Start and input device share one row in the tuner. */
+  body.page-mic.mode-tuner #micControls { flex-wrap: nowrap; }
+  body.page-mic.mode-tuner #deviceSelect { flex: 1 1 0; min-width: 0; }
+  body.page-mic.mode-tuner #startBtn { flex: 0 0 auto; }
+  body.page-mic.mode-tuner #levelWrap { display: none; }
+  /* The technical listening line isn't useful on a phone tuner; errors still show. */
+  body.page-mic.mode-tuner #statusBar:not(:has(.error)) { display: none; }
+  body.page-mic .toolView { padding-top: 12px; }
+  body.page-mic .tnInner, body.page-mic .mtInner { gap: 14px; }
+  body.page-mic #tnNoteRow { font-size: clamp(88px, 15vh, 130px); }
+  body.page-mic #tnSettings { justify-content: space-between; }
+  body.page-mic #tnSettings select { min-width: 0; width: 100%; }
+  body.page-mic #tnSettings .tnField { flex: 1 1 40%; }
+  body.page-mic #mtBpm { font-size: clamp(72px, 12vh, 110px); }
+  body.page-mic #mtRow2 .tnField { flex: 1 1 auto; }
+  body.page-mic #tapBtn { flex: 1 1 auto; }
+}
+body.page-mic #tnDisplay.idle #tnNote { font-weight: 300; }

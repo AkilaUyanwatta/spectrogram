@@ -9,14 +9,43 @@
   "background_color": "#0b0d12",
   "theme_color": "#0b0d12",
   "icons": [
-    { "src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png" },
-    { "src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png" },
-    { "src": "icons/maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+    {
+      "src": "icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "icons/maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    }
   ],
   "shortcuts": [
-    { "name": "Voice training", "url": "./train.html" },
-    { "name": "Circle of fifths", "url": "./circle.html" },
-    { "name": "Live pitch", "url": "./mic.html" },
-    { "name": "Spectro", "url": "./spectro.html" }
+    {
+      "name": "Today's practice",
+      "url": "./today.html"
+    },
+    {
+      "name": "Voice training",
+      "url": "./train.html"
+    },
+    {
+      "name": "Circle of fifths",
+      "url": "./circle.html"
+    },
+    {
+      "name": "Live pitch",
+      "url": "./mic.html"
+    },
+    {
+      "name": "Spectro",
+      "url": "./spectro.html"
+    }
   ]
 }

@@ -1,4 +1,34 @@
-/* Voice training page. Builds on style.css + mic.css. */
+/* Voice training page. Builds on style.css; ui.css loads after this.
+   (It used to borrow mic.css; the few rules it needed are copied here so the
+   live-pitch page can change its own styles freely.) */
+
+select {
+  background: var(--raised);
+  border: 1px solid var(--border);
+  color: var(--text);
+  padding: 6px 8px;
+  border-radius: 6px;
+  font-size: 12px;
+  max-width: 190px;
+}
+
+.ctrlLabel {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+
+#statusBar {
+  padding: 6px 16px;
+  background: var(--panel);
+  border-bottom: 1px solid var(--border);
+  font-size: 11px;
+  color: var(--muted);
+  min-height: 25px;
+}
 
 #trainControls {
   display: flex;
@@ -40,7 +70,7 @@
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #0f1218;
+  background: var(--surface);
 }
 .card[hidden] { display: none; }
 
@@ -63,7 +93,7 @@
 #needleOuter {
   position: relative;
   height: 10px;
-  background: #1c212b;
+  background: var(--raised);
   border-radius: 5px;
 }
 #needleZone {
@@ -89,7 +119,7 @@
   display: flex;
   justify-content: space-between;
   font-size: 10px;
-  color: #5c6675;
+  color: var(--faint);
   margin-top: 4px;
 }
 #liveTarget { font-size: 12px; margin-top: 8px; color: var(--accent); min-height: 16px; }
@@ -104,7 +134,7 @@
   gap: 6px;
   margin-bottom: 10px;
 }
-.metric { background: #161a22; border-radius: 6px; padding: 6px 8px; }
+.metric { background: var(--surface-hover); border-radius: 6px; padding: 6px 8px; }
 .metric .mLabel { font-size: 10px; color: var(--muted); }
 .metric .mValue { font-size: 16px; font-weight: 600; font-variant-numeric: tabular-nums; }
 
@@ -113,7 +143,7 @@
   font-size: 11px;
   padding: 3px 6px;
   border-radius: 4px;
-  background: #161a22;
+  background: var(--surface-hover);
   border-left: 3px solid var(--muted);
   font-variant-numeric: tabular-nums;
 }
@@ -130,7 +160,7 @@
   border: none;
   padding: 0;
   font-size: 11px;
-  color: #5c6675;
+  color: var(--faint);
   cursor: pointer;
 }
 .linkBtn:hover { color: #ff8a86; }
@@ -139,3 +169,114 @@
 #howCard b { color: var(--text); font-weight: 600; }
 
 #statusText.error { color: #ff8a86; }
+
+/* ----- Title row, range badge and mode pills ------------------------------------ */
+
+#titleRow { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.page-train #titleRow h1 { width: auto; margin-right: 0; }
+
+/* Saved range (or an invitation to find it); opens the range finder. */
+.rangeBadge {
+  min-height: 28px;
+  padding: 0 10px;
+  border-radius: 999px;
+  border: 1px dashed var(--border-strong, var(--border-strong));
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+.rangeBadge.set { border-style: solid; color: var(--text); font-family: var(--rounded, inherit); }
+.rangeBadge:hover { color: var(--text); border-color: var(--accent); }
+
+/* Same look as the pills on the other pages (#modeTabs, #drillChips). */
+#trainModes { display: flex; gap: 4px; }
+#trainModes button {
+  min-height: 32px;
+  padding: 6px 14px;
+  border-radius: 999px;
+  border: 1px solid var(--border);
+  background: none;
+  color: var(--muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+  white-space: nowrap;
+}
+#trainModes button:hover:not(:disabled) { color: var(--text); }
+#trainModes button[aria-selected="true"] { color: #06121a; background: var(--accent); border-color: var(--accent); }
+#trainModes button:disabled:not([aria-selected="true"]) { opacity: 0.45; cursor: default; }
+
+.modeCtrls { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.modeCtrls[hidden] { display: none !important; }
+.modeCtrls .fileBtn.primary { white-space: nowrap; }
+#droneVol { width: 110px; }
+
+/* ----- Cards for the extra modes ------------------------------------------------ */
+
+.cardNote { font-size: 12px; color: var(--muted); line-height: 1.45; margin: 0 0 8px; }
+.cardAside { float: right; font-weight: 500; color: var(--muted); font-family: var(--rounded, inherit); font-variant-numeric: tabular-nums; }
+
+.rangeRow {
+  display: grid;
+  grid-template-columns: 1fr auto auto;
+  align-items: center;
+  gap: 10px;
+  padding: 6px 8px;
+  margin: 0 -8px 2px;
+  border-radius: 8px;
+}
+.rangeRow.active { background: rgba(79, 195, 247, 0.1); }
+.rangeRow .rLabel { font-size: 12px; color: var(--muted); }
+.rangeRow.active .rLabel { color: var(--text); }
+.rangeRow .rNote { font-size: 22px; font-weight: 700; min-width: 3ch; text-align: right; font-variant-numeric: tabular-nums; }
+.rangeRow .fileBtn { padding: 0 10px; font-size: 12px; }
+
+.holdBar { height: 6px; border-radius: 3px; background: var(--raised, var(--raised)); overflow: hidden; margin: 8px 0 10px; }
+.holdBar i { display: block; height: 100%; width: 0; background: var(--spectrum, var(--accent)); border-radius: 3px; }
+
+#ivQuestion { font-family: var(--rounded, inherit); font-size: 20px; font-weight: 700; line-height: 1.25; margin-bottom: 2px; }
+#ivResult { font-size: 13px; line-height: 1.45; min-height: 20px; }
+#ivResult .ivOk, #ivResult .ivNo { font-family: var(--rounded, inherit); font-weight: 700; font-size: 16px; margin-right: 4px; }
+#ivResult .ivOk { color: #66bb6a; }
+#ivResult .ivNo { color: #ff8a86; }
+#ivResult .ivDetail { color: var(--text); }
+
+/* Sing-back: one bigger chip per note with its own score. */
+.chip.big { font-size: 13px; padding: 4px 8px; font-family: var(--rounded, inherit); }
+.chip small { color: var(--muted); font-size: 10px; }
+#takeBtn { margin-top: 10px; width: 100%; }
+#takeBtn[hidden] { display: none; }
+
+/* ----- Phones --------------------------------------------------------------------- */
+
+@media (max-width: 720px) {
+  .page-train #titleRow { flex: 1 1 100%; justify-content: space-between; }
+  .page-train #titleRow h1 { width: auto; }
+
+  /* The pills scroll sideways rather than wrapping. */
+  .page-train #trainModes {
+    flex: 1 1 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    margin: 0 -16px;
+    padding: 0 16px 2px;
+  }
+  .page-train #trainModes::-webkit-scrollbar { display: none; }
+  .page-train #trainModes button { flex: 0 0 auto; min-height: 38px; }
+
+  .page-train .modeCtrls:not(#trainControls) { flex: 1 1 100%; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 12px; }
+  .page-train .modeCtrls:not(#trainControls) > .ctrlLabel:has(select) { flex-direction: column; align-items: stretch; gap: 4px; }
+  .page-train .modeCtrls select { width: 100%; max-width: none; }
+  .page-train .modeCtrls .fileBtn.primary { grid-column: 1 / -1; min-height: 48px; font-size: 15px; }
+  .page-train #droneVolLabel { grid-column: 1 / -1; }
+  .page-train #droneVol { flex: 1; width: auto; }
+  .page-train #rangeControls { grid-template-columns: 1fr; }
+
+  /* In the free-singing modes the mode's own card comes first, under the lane. */
+  .page-train #rangeCard, .page-train #intervalCard { order: -1; }
+  .page-train #droneCard { order: 1; }
+}
+.rangeRow .rNote.saved { color: var(--muted); }

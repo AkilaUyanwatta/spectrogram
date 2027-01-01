@@ -7,6 +7,7 @@
 //   Practice  questions answered by tapping the wheel, usually with the key
 //             names hidden, so you recall positions rather than recognise words
 //   Progress  how solid each key is
+//   Transpose type a song's chords, find its key, and move it to another key
 //
 // Practice uses a simple Leitner scheme: every question is an item (e.g.
 // "fifth:4" = a 5th above E). Right moves it up a box, wrong sends it back to
@@ -168,7 +169,7 @@ function buildWheel() {
   svg('text', { class: 'hub', id: 'hubSub', y: 34 }, w);
 }
 
-const MARKS = ['sel', 'nb', 'inkey', 'picked', 'ok', 'bad', 'flash', 'dim', 'reveal', 'heat', 'h1', 'h2', 'h3', 'h4'];
+const MARKS = ['sel', 'nb', 'inkey', 'picked', 'ok', 'bad', 'flash', 'dim', 'reveal', 'heat', 'h1', 'h2', 'h3', 'h4', 'src', 'dst', 'both', 'srcKey', 'dstKey'];
 function clearMarks(list = MARKS) {
   cells.forEach((g) => g.classList.remove(...list));
   sigEls.forEach((s) => s.classList.remove('hot'));
@@ -201,6 +202,7 @@ const STATUS = {
   tricks: 'Read a trick, then press “Show me” to see it on the wheel.',
   practice: 'Answer by tapping the wheel. Enter goes to the next question.',
   progress: 'Brighter keys are the ones you know well.',
+  transpose: 'Type a song’s chords, then tap a key on the wheel to move the song there.',
 };
 const state = { mode: 'explore', sel: 'o0', showSigs: true, hideLabels: true, drill: 'mixed' };
 
@@ -208,7 +210,11 @@ function setMode(mode) {
   state.mode = mode;
   stopAnim();
   stopBuildTimer();
-  document.querySelectorAll('#modeTabs button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.mode === mode)));
+  document.querySelectorAll('#modeTabs button').forEach((b) => {
+    b.setAttribute('aria-selected', String(b.dataset.mode === mode));
+    // On phones the tabs scroll sideways; keep the chosen one (e.g. from a deep link) in view.
+    if (b.dataset.mode === mode && b.parentElement.scrollWidth > b.parentElement.clientWidth) b.parentElement.scrollLeft = b.offsetLeft - b.parentElement.offsetLeft - 16;
+  });
   document.querySelectorAll('.pane').forEach((p) => (p.hidden = p.dataset.pane !== mode));
   document.querySelectorAll('#trickList li').forEach((li) => li.classList.remove('active'));
   $('statusText').textContent = STATUS[mode];
@@ -221,12 +227,14 @@ function setMode(mode) {
   if (mode === 'tricks') hub('', '', '');
   if (mode === 'practice') startDrill();
   if (mode === 'progress') renderProgress();
+  if (mode === 'transpose') renderTranspose();
   savePrefs();
 }
 
 function onCell(id) {
   if (state.mode === 'explore') { state.sel = id; renderExplore(); playChord(cellMidis(id)); savePrefs(); }
   else if (state.mode === 'practice') answerTap(id);
+  else if (state.mode === 'transpose') tpPickCell(id);
   else { flash(id); playChord(cellMidis(id)); }
 }
 
@@ -725,6 +733,7 @@ function answerChoice(btn, choice) {
 function finish(ok, extra = '') {
   q.done = true;
   record(q, ok);
+  countAnswer();
   session.total++;
   if (ok) { session.right++; session.streak++; } else session.streak = 0;
   (q.show || []).forEach((id) => mark(id, 'reveal'));
@@ -738,6 +747,20 @@ function finish(ok, extra = '') {
 
 function renderSession() {
   $('qSession').textContent = session.total ? `${session.right} of ${session.total} right this session` : '';
+}
+
+// Today's plan: every answer counts towards the day, and a plan step (?step=)
+// is done after `goal` answers in this visit.
+let answered = 0;
+let stepDone = false;
+function countAnswer() {
+  if (!window.Practice) return;
+  Practice.log('circle');
+  answered++;
+  if (Practice.step && !stepDone && state.mode === 'practice' && answered >= (Practice.goal || 5)) {
+    stepDone = true;
+    Practice.completeStep(Practice.step, `${answered} circle questions done.`);
+  }
 }
 
 // ----- Practice: build the circle -------------------------------------------
@@ -818,6 +841,7 @@ function finishBuild() {
   if (build.mistakes === 0) sk.right++;
   stats.skills.build = sk;
   saveStats();
+  countAnswer();
   renderBuild();
   $('qPrompt').innerHTML = `<span class="buildStats">${fmt(ms)}</span><span class="how">${build.mistakes} mistake${build.mistakes === 1 ? '' : 's'}.${record_}</span>`;
   $('qFeedback').innerHTML = build.mistakes ? 'Run it again until it is clean, then chase the time.' : 'Clean run. Try it with the minor ring next.';
@@ -849,6 +873,404 @@ function renderProgress() {
   $('buildBest').innerHTML = `Build the circle, best clean run: <b>${b.best ? fmt(b.best) : 'none yet'}</b>${b.bestMinor ? `, with minors: <b>${fmt(b.bestMinor)}</b>` : ''}`;
 }
 
+// ----- Transpose a song -------------------------------------------------------
+// The user types a song's chords. We find the key they most likely belong to,
+// show them on the wheel, and move them to a new key. Chords are spelled by
+// their job in the key (scale degree), not by the letters typed, so B♭ in F
+// becomes C in G and never B♯ or A♯.
+
+// Chord suffixes: [pattern, canonical suffix, intervals, family]. Family drives
+// key detection ('dom' counts as major, 'sus' fits major or minor).
+const QUALS = [
+  [/^(maj7|M7|Δ7?|ma7)$/, 'maj7', [0, 4, 7, 11], 'maj'],
+  [/^(maj9|M9)$/, 'maj9', [0, 4, 7, 11, 14], 'maj'],
+  [/^(m7b5|m7♭5|min7b5|ø7?|-7b5)$/, 'm7♭5', [0, 3, 6, 10], 'dim'],
+  [/^(dim7|°7|o7)$/, 'dim7', [0, 3, 6, 9], 'dim'],
+  [/^(dim|°|o)$/, 'dim', [0, 3, 6], 'dim'],
+  [/^(m7|min7|mi7|-7)$/, 'm7', [0, 3, 7, 10], 'min'],
+  [/^(m9|min9)$/, 'm9', [0, 3, 7, 10, 14], 'min'],
+  [/^(m6|min6)$/, 'm6', [0, 3, 7, 9], 'min'],
+  [/^(madd9|madd2)$/, 'madd9', [0, 3, 7, 14], 'min'],
+  [/^(m|min|mi|-)$/, 'm', [0, 3, 7], 'min'],
+  [/^(aug|\+)$/, 'aug', [0, 4, 8], 'aug'],
+  [/^sus2$/, 'sus2', [0, 2, 7], 'sus'],
+  [/^(sus4|sus)$/, 'sus4', [0, 5, 7], 'sus'],
+  [/^(7sus4|7sus)$/, '7sus4', [0, 5, 7, 10], 'sus'],
+  [/^(add9|add2|2)$/, 'add9', [0, 4, 7, 14], 'maj'],
+  [/^6$/, '6', [0, 4, 7, 9], 'maj'],
+  [/^9$/, '9', [0, 4, 7, 10, 14], 'dom'],
+  [/^7$/, '7', [0, 4, 7, 10], 'dom'],
+  [/^5$/, '5', [0, 7], 'sus'],
+  [/^(maj|M|)$/, '', [0, 4, 7], 'maj'],
+];
+const ACC_OF = { '#': 1, '♯': 1, b: -1, '♭': -1, '##': 2, bb: -2 };
+const note = (letter, acc) => ({ letter, pc: mod(NATURAL_PC[letter] + acc, 12) });
+
+function parseChord(tok) {
+  const t = tok.replace(/^\(|\)$/g, '');
+  const m = /^([A-Ga-g])(##|bb|[#b♯♭]?)(.*?)(?:\/([A-Ga-g])([#b♯♭]?))?$/.exec(t);
+  if (!m) return null;
+  const q = QUALS.find(([re]) => re.test(m[3]));
+  if (!q) return null;
+  return {
+    text: tok,
+    root: note(LETTERS.indexOf(m[1].toUpperCase()), ACC_OF[m[2]] || 0),
+    suffix: q[1], ints: q[2], fam: q[3],
+    bass: m[4] ? note(LETTERS.indexOf(m[4].toUpperCase()), ACC_OF[m[5]] || 0) : null,
+  };
+}
+
+// Free text -> { chords, unknown }. Bar lines, commas and repeat marks are ignored.
+function parseChords(text) {
+  const chords = [], unknown = [];
+  text.replace(/[|,;[\]]/g, ' ').split(/\s+/).forEach((tok) => {
+    if (!tok || /^([-–—.:]+|x\d+|\d+x|%)$/i.test(tok)) return;
+    const c = parseChord(tok);
+    if (c) chords.push(c); else unknown.push(tok);
+  });
+  return { chords, unknown };
+}
+
+// ----- Keys ----------------------------------------------------------------------
+// Keys are named as on the wheel, plus G♭ major / E♭ minor for the flat side of
+// the 6 o'clock key. key.flats decides how chromatic notes fall back.
+function makeKey(name) {
+  const minor = name.endsWith('m');
+  const tonic = minor ? name.slice(0, -1) : name;
+  const letter = LETTERS.indexOf(tonic[0]);
+  const acc = tonic.includes('♯') ? 1 : tonic.includes('♭') ? -1 : 0;
+  const pc = mod(NATURAL_PC[letter] + acc, 12);
+  const pos = minor ? mod(7 * (pc - 9), 12) : mod(7 * pc, 12);
+  const flats = acc < 0 || (acc === 0 && (pos === 0 || pos > 6) && !(minor ? MIN[pos] : KEY[pos]).includes('♯'));
+  const sys = minor ? MINOR : MAJOR;
+  return {
+    name, minor, tonic, letter, pc, pos, flats,
+    title: `${tonic} ${minor ? 'minor' : 'major'}`,
+    cell: (minor ? iid : oid)(pos),
+    scale: sys.semis.map((s, i) => spell(letter + i, pc + s)),
+    // The raised 7th of a minor key (E♯ in F♯ minor) is a proper name there too.
+    lead: minor ? spell(letter + 6, pc + 11) : null,
+  };
+}
+const KEYS = new Map([...KEY, 'G♭', ...MIN, 'E♭m'].map((n) => [n, makeKey(n)]));
+// The key at a wheel position, spelled with flats or sharps at 6 o'clock.
+const keyAt = (pos, minor, flats) => {
+  pos = mod(pos, 12);
+  if (pos === 6) return KEYS.get(minor ? (flats ? 'E♭m' : 'D♯m') : (flats ? 'G♭' : 'F♯'));
+  return KEYS.get(minor ? MIN[pos] : KEY[pos]);
+};
+
+// ----- Key detection ---------------------------------------------------------------
+// Each chord scores for a candidate key by the job it would do there: I/i, IV and
+// V count most, other diatonic chords less, chords outside the key cost a little.
+// Starting or ending on the tonic is a strong hint too.
+const DEG_MAJ = { 0: ['maj', 3], 2: ['min', 1.5], 4: ['min', 1], 5: ['maj', 2], 7: ['maj', 2], 9: ['min', 1.5], 11: ['dim', 1] };
+const DEG_MIN = { 0: ['min', 3], 2: ['dim', 1], 3: ['maj', 1.2], 5: ['min', 2], 7: ['min', 1.5], 8: ['maj', 1.2], 10: ['maj', 1.2], 11: ['dim', 0.8] };
+function fits(fam, want) {
+  if (fam === 'dom') fam = 'maj';
+  return fam === want || (fam === 'sus' && want !== 'dim');
+}
+function scoreKey(chords, key) {
+  const deg = key.minor ? DEG_MIN : DEG_MAJ;
+  let score = 0, inKey = 0;
+  chords.forEach((c, i) => {
+    const s = mod(c.root.pc - key.pc, 12);
+    let d = deg[s];
+    // Minor songs usually borrow the major V (E in A minor).
+    if (key.minor && s === 7 && (c.fam === 'maj' || c.fam === 'dom')) d = ['maj', 2];
+    if (d && fits(c.fam, d[0])) {
+      score += d[1];
+      inKey++;
+      if (s === 7 && c.fam === 'dom') score += 0.5;   // V7 points straight at the tonic
+      if (s === 0 && (i === 0 || i === chords.length - 1)) score += 1;
+    } else score -= 0.5;
+  });
+  return { key, score, inKey };
+}
+function detectKey(chords) {
+  if (!chords.length) return [];
+  // Spell the 6 o'clock key the way the user spells their chords.
+  const flats = chords.filter((c) => /[b♭]/.test(c.text.slice(1, 2))).length > chords.filter((c) => /[#♯]/.test(c.text.slice(1, 2))).length;
+  const out = [];
+  for (let p = 0; p < 12; p++) [false, true].forEach((minor) => out.push(scoreKey(chords, keyAt(p, minor, flats))));
+  // Stable sort keeps major before its relative minor on a tie.
+  return out.sort((a, b) => b.score - a.score);
+}
+
+// ----- Spelling in a key --------------------------------------------------------------
+// Half steps above the tonic -> letter steps. Chromatic notes take the usual
+// names: ♭2 ♭3 ♯4 ♭6 ♭7 (raised 3rd/6th/7th in minor come out right as well).
+const STEP_LETTERS = [0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6];
+const SHARP_NAMES = ['C', 'C♯', 'D', 'D♯', 'E', 'F', 'F♯', 'G', 'G♯', 'A', 'A♯', 'B'];
+const FLAT_NAMES = ['C', 'D♭', 'D', 'E♭', 'E', 'F', 'G♭', 'G', 'A♭', 'A', 'B♭', 'B'];
+function spellIn(key, pc) {
+  const name = spell(key.letter + STEP_LETTERS[mod(pc - key.pc, 12)], pc);
+  // A chromatic chord can land on a double sharp or E♯-style name that no
+  // player wants to read; use the plain name in the key's direction instead.
+  const odd = /𝄪|𝄫/.test(name) || (/^(E♯|B♯|C♭|F♭)$/.test(name) && !key.scale.includes(name) && name !== key.lead);
+  return odd ? (key.flats ? FLAT_NAMES : SHARP_NAMES)[mod(pc, 12)] : name;
+}
+const chordName = (key, c, shift = 0) =>
+  spellIn(key, c.root.pc + shift) + c.suffix + (c.bass ? '/' + spellIn(key, c.bass.pc + shift) : '');
+
+const NUM_MAJ = ['I', '♭II', 'II', '♭III', 'III', 'IV', '♯IV', 'V', '♭VI', 'VI', '♭VII', 'VII'];
+const NUM_MIN = ['I', '♭II', 'II', 'III', '♯III', 'IV', '♯IV', 'V', 'VI', '♯VI', 'VII', '♯VII'];
+const NUM_SUFFIX = { dim: '°', dim7: '°7', 'm7♭5': 'ø7', aug: '+', m7: '7', m9: '9', m6: '6', madd9: 'add9', m: '' };
+function numeral(key, c, shift = 0) {
+  const s = mod(c.root.pc + shift - key.pc, 12);
+  let n = (key.minor ? NUM_MIN : NUM_MAJ)[s];
+  if (key.minor && s === 11 && c.fam === 'dim') n = 'VII';   // the leading-tone chord is plain vii°
+  if (c.fam === 'min' || c.fam === 'dim') n = n.toLowerCase();
+  return n + (c.suffix in NUM_SUFFIX ? NUM_SUFFIX[c.suffix] : c.suffix);
+}
+
+// Where a chord sits on the wheel: majors outside, minors inside. Diminished
+// chords have no cell.
+function chordCell(c) {
+  if (c.fam === 'dim') return null;
+  return c.fam === 'min' ? iid(7 * (c.root.pc - 9)) : oid(7 * c.root.pc);
+}
+
+// Piano voicing: bass note (or slash bass) low, chord in the middle of the keyboard.
+function voicing(c, shift) {
+  const root = mod(c.root.pc + shift, 12);
+  const bass = mod((c.bass ? c.bass.pc : c.root.pc) + shift, 12);
+  const top = 55 + mod(root - 7, 12);
+  return [40 + mod(bass - 4, 12), ...c.ints.map((i) => top + i)];
+}
+
+// How far apart two keys are, in half steps and in steps round the wheel.
+function shiftWords(from, to) {
+  const up = mod(to.pc - from.pc, 12);
+  const turn = mod(to.pos - from.pos, 12);
+  const half = up === 0 ? 'Same pitch' : up <= 6 ? `Up ${up} half step${up > 1 ? 's' : ''}` : `Down ${12 - up} half step${12 - up > 1 ? 's' : ''}`;
+  const wheel = turn === 0 ? 'the wheel stays put' : turn <= 6 ? `turn the wheel ${steps(turn)} clockwise` : `turn the wheel ${steps(12 - turn)} anticlockwise`;
+  return { up, turn: turn <= 6 ? turn : turn - 12, text: `${half} · ${wheel}` };
+}
+
+// ----- Fit my voice -------------------------------------------------------------------
+const NOTE_NAMES = ['C', 'C♯', 'D', 'E♭', 'E', 'F', 'F♯', 'G', 'A♭', 'A', 'B♭', 'B'];
+const midiName = (m) => NOTE_NAMES[mod(m, 12)] + (Math.floor(m / 12) - 1);
+
+// For each key in the song's mode, the octave placement of the melody that sits
+// best in the singer's range. margin < 0 means it sticks out by that much.
+function voiceFits(from, low, high, range) {
+  const out = [];
+  for (let p = 0; p < 12; p++) {
+    const key = keyAt(p, from.minor, from.flats);
+    const d0 = mod(key.pc - from.pc, 12);
+    let best = null;
+    [d0 - 12, d0].forEach((d) => {
+      const margin = Math.min(low + d - range.low, range.high - (high + d));
+      if (!best || margin > best.margin || (margin === best.margin && Math.abs(d) < Math.abs(best.d))) best = { key, d, margin };
+    });
+    out.push(best);
+  }
+  return out.sort((a, b) => b.margin - a.margin || Math.abs(a.d) - Math.abs(b.d));
+}
+
+// ----- Transpose: state and view ----------------------------------------------------------
+const TP_KEY = 'circle.transpose.v1';
+const tp = { text: '', from: 'auto', to: '', melLow: '', melHigh: '' };
+let tpDone = false;        // the plan step for this visit has been completed
+let tpLogged = '';         // last transposition counted in the practice log
+
+function tpSave() { try { localStorage.setItem(TP_KEY, JSON.stringify(tp)); } catch (_) {} }
+
+// Everything the view needs, worked out from tp.
+function tpModel() {
+  const { chords, unknown } = parseChords(tp.text);
+  const ranked = detectKey(chords);
+  const detected = ranked[0] ? ranked[0].key : null;
+  const from = tp.from !== 'auto' && KEYS.has(tp.from) ? KEYS.get(tp.from) : detected;
+  let to = from && KEYS.has(tp.to) ? KEYS.get(tp.to) : null;
+  // The target keeps the song's mode: a minor song moves to a minor key.
+  if (to && from && to.minor !== from.minor) to = keyAt(to.minor ? to.pos + 3 : to.pos - 3, from.minor, to.flats);
+  return { chords, unknown, ranked, detected, from, to };
+}
+
+function initTranspose(url) {
+  try { Object.assign(tp, JSON.parse(localStorage.getItem(TP_KEY)) || {}); } catch (_) {}
+  if (url.get('chords')) tp.text = url.get('chords');
+  if (url.get('to') && KEYS.has(url.get('to'))) tp.to = url.get('to');
+
+  const keyOpts = (list) => list.map((n) => `<option value="${n}">${KEYS.get(n).title}</option>`).join('');
+  const majors = [...KEY.slice(0, 7), 'G♭', ...KEY.slice(7)];
+  const minors = [...MIN.slice(0, 7), 'E♭m', ...MIN.slice(7)];
+  $('tpFrom').innerHTML = `<option value="auto">Detect</option><optgroup label="Major">${keyOpts(majors)}</optgroup><optgroup label="Minor">${keyOpts(minors)}</optgroup>`;
+  const noteOpts = (label) => `<option value="">${label}</option>` +
+    Array.from({ length: 49 }, (_, i) => 36 + i).map((m) => `<option value="${m}">${midiName(m)}</option>`).join('');
+  $('tpMelLow').innerHTML = noteOpts('Lowest');
+  $('tpMelHigh').innerHTML = noteOpts('Highest');
+
+  const input = $('tpInput');
+  input.value = tp.text;
+  input.addEventListener('input', () => { tp.text = input.value; tpSave(); renderTranspose(); });
+  $('tpFrom').addEventListener('change', (e) => { tp.from = e.target.value; tpSave(); renderTranspose(); });
+  $('tpTo').addEventListener('change', (e) => { tp.to = e.target.value; tpSave(); renderTranspose(); });
+  $('tpMelLow').addEventListener('change', (e) => { tp.melLow = e.target.value; tpSave(); renderVoice(tpModel()); });
+  $('tpMelHigh').addEventListener('change', (e) => { tp.melHigh = e.target.value; tpSave(); renderVoice(tpModel()); });
+  $('tpExamples').addEventListener('click', (e) => {
+    const b = e.target.closest('button');
+    if (!b) return;
+    tp.text = input.value = b.dataset.chords;
+    tp.from = 'auto';
+    tpSave();
+    renderTranspose();
+  });
+}
+
+function tpAdd(name) {
+  const input = $('tpInput');
+  tp.text = input.value = (input.value.trim() ? input.value.trim() + ' ' : '') + name;
+  tpSave();
+  renderTranspose();
+}
+
+// Tapping the wheel picks the new key. A cell on the other ring is read by its
+// letter: tapping D for a minor song means D minor.
+function tpPickCell(id) {
+  const m = tpModel();
+  const p = +id.slice(1);
+  const tapped = id[0] === 'i' ? keyAt(p, true, m.from && m.from.flats) : keyAt(p, false, m.from && m.from.flats);
+  let key = tapped;
+  if (m.from && tapped.minor !== m.from.minor) key = keyAt(tapped.minor ? p + 3 : p - 3, m.from.minor, m.from.flats);
+  tp.to = key.name;
+  tpSave();
+  renderTranspose();
+  flash(key.cell, 500);
+}
+
+function renderTranspose() {
+  const m = tpModel();
+  const { chords, from, to } = m;
+
+  // Quick-add chips: the chords of the song's key (C major until there is one).
+  const k = from || KEYS.get('C');
+  const sys = k.minor ? MINOR : MAJOR;
+  const chipNames = sys.semis.map((s, i) => spellIn(k, k.pc + s) + sys.quals[i]);
+  chipNames.splice(5, 0, spellIn(k, k.pc + 7) + '7');
+  $('tpChips').innerHTML = chipNames.map((n) => `<button data-add="${n}">${n}</button>`).join('') +
+    '<button data-act="undo" aria-label="Remove the last chord">Undo</button><button data-act="clear">Clear</button>';
+  $('tpChips').querySelectorAll('button').forEach((b) => b.addEventListener('click', () => {
+    if (b.dataset.add) return tpAdd(b.dataset.add);
+    const input = $('tpInput');
+    tp.text = input.value = b.dataset.act === 'clear' ? '' : input.value.trim().split(/\s+/).slice(0, -1).join(' ');
+    tpSave();
+    renderTranspose();
+  }));
+
+  $('tpUnknown').textContent = m.unknown.length ? `Not a chord I know: ${m.unknown.join(', ')}` : '';
+  $('tpFrom').value = tp.from !== 'auto' && KEYS.has(tp.from) ? tp.from : 'auto';
+  $('tpFrom').options[0].textContent = m.detected ? `Detect (${m.detected.title})` : 'Detect';
+
+  // Target options follow the song's mode.
+  const minor = from ? from.minor : false;
+  const names = minor ? [...MIN.slice(0, 7), 'E♭m', ...MIN.slice(7)] : [...KEY.slice(0, 7), 'G♭', ...KEY.slice(7)];
+  $('tpTo').innerHTML = `<option value="">Choose…</option>` + names.map((n) => `<option value="${n}">${KEYS.get(n).title}</option>`).join('');
+  $('tpTo').value = to ? to.name : '';
+  $('tpTo').disabled = !from;
+
+  // Detection summary.
+  let det = '';
+  if (from) {
+    const sc = scoreKey(chords, from);
+    det = `<b>${from.title}</b>: ${sc.inKey} of ${chords.length} chord${chords.length > 1 ? 's' : ''} belong to the key.`;
+    const rel = keyAt(from.pos, !from.minor, from.flats);
+    if (tp.from === 'auto') det += ` Same notes as ${rel.title}; choose it if the song feels centred there.`;
+  }
+  $('tpDetect').innerHTML = chords.length ? det : 'Type chords above, tap them in, or try an example.';
+
+  // Wheel: song chords in blue, new-key chords in violet, the two keys stronger.
+  clearMarks();
+  const srcCells = new Set(chords.map(chordCell).filter(Boolean));
+  const shift = from && to ? mod(to.pc - from.pc, 12) : 0;
+  const dstCells = new Set(from && to ? chords.map((c) => chordCell({ ...c, root: { pc: c.root.pc + shift } })).filter(Boolean) : []);
+  srcCells.forEach((id) => mark(id, dstCells.has(id) ? 'both' : 'src'));
+  dstCells.forEach((id) => { if (!srcCells.has(id)) mark(id, 'dst'); });
+  if (from) { mark(from.cell, 'srcKey'); sigEls[from.pos].classList.add('hot'); }
+  if (to) { mark(to.cell, 'dstKey'); sigEls[to.pos].classList.add('hot'); }
+
+  const sh = from && to ? shiftWords(from, to) : null;
+  if (sh) hub(`${from.tonic} → ${to.tonic}`, sh.turn === 0 ? '0' : `${sh.turn > 0 ? '+' : '−'}${Math.abs(sh.turn)}`, sh.turn === 0 ? 'same place' : sh.turn > 0 ? 'steps clockwise' : 'steps anticlockwise');
+  else if (from) hub('song key', from.minor ? from.tonic + 'm' : from.tonic, 'now tap a new key');
+  else hub('', '', '');
+  $('tpShift').textContent = sh ? sh.text + '.' : '';
+  $('tpShift').hidden = !sh;
+
+  // The two versions, each with numerals and a Play button.
+  const card = (key, sh2, label, primary) => `
+    <div class="tpVersion">
+      <div class="tpHead"><span>${label}</span>
+        <button class="${primary ? 'fileBtn primary' : 'playBtn'}" data-play="${sh2}">▶ Play</button></div>
+      <div class="tpChords">${chords.map((c, i) => `<button class="tpChord ${c.fam === 'min' ? 'min' : c.fam === 'dim' ? 'dim' : ''}" data-i="${i}" data-shift="${sh2}">
+        <span class="n">${numeral(key, c, sh2)}</span><span class="c">${chordName(key, c, sh2)}</span></button>`).join('')}</div>
+    </div>`;
+  const res = $('tpResult');
+  res.innerHTML = from && chords.length
+    ? card(from, 0, `Song in ${from.title}`, !to) + (to ? card(to, shift, `In ${to.title}`, true) : '<p class="note">Tap a key on the wheel, or choose one above, to move the song.</p>')
+    : '';
+  res.querySelectorAll('[data-play]').forEach((b) => b.addEventListener('click', () => tpPlay(m, +b.dataset.play)));
+  res.querySelectorAll('.tpChord').forEach((b) => b.addEventListener('click', () => {
+    const c = chords[+b.dataset.i];
+    const s = +b.dataset.shift;
+    play([{ midis: voicing(c, s), at: 0, dur: 1.2 }]);
+    const cell = chordCell({ ...c, root: { pc: c.root.pc + s } });
+    if (cell) flash(cell, 700);
+  }));
+
+  renderVoice(m);
+}
+
+function tpPlay(m, shift) {
+  const beat = 0.95;
+  play(m.chords.map((c, i) => ({ midis: voicing(c, shift), at: i * beat, dur: beat - 0.05 })));
+  animate(m.chords.map((c) => () => {
+    const cell = chordCell({ ...c, root: { pc: c.root.pc + shift } });
+    if (cell) flash(cell, 800);
+  }), beat * 1000);
+  // Playing the moved version is the finished item: count it once per
+  // transposition, and finish a plan step opened with ?step.
+  if (!m.to || shift !== mod(m.to.pc - m.from.pc, 12) || !window.Practice) return;
+  const sig_ = `${m.from.name}>${m.to.name}:${tp.text}`;
+  if (sig_ !== tpLogged) { tpLogged = sig_; Practice.log('circle'); }
+  if (Practice.step && !tpDone) { tpDone = true; Practice.completeStep(Practice.step, `Song moved to ${m.to.title}.`); }
+}
+
+function renderVoice(m) {
+  const range = window.Practice && Practice.range();
+  const box = $('tpVoiceBody');
+  $('tpMelLow').value = tp.melLow;
+  $('tpMelHigh').value = tp.melHigh;
+  $('tpMelody').hidden = !range;
+  if (!range) {
+    box.innerHTML = 'Save your vocal range once and this suggests the keys that suit you. <a href="train.html?mode=range">Find your vocal range</a>';
+    return;
+  }
+  const low = +tp.melLow, high = +tp.melHigh;
+  const yours = `Your range: <b>${midiName(range.low)}–${midiName(range.high)}</b>.`;
+  if (!m.from) { box.innerHTML = `${yours} Enter the song’s chords first.`; return; }
+  if (!tp.melLow || !tp.melHigh || high <= low) {
+    box.innerHTML = `${yours} Pick the lowest and highest note of the melody as sung in the song’s key.`;
+    return;
+  }
+  const fitsList = voiceFits(m.from, low, high, range);
+  const ok = fitsList.filter((f) => f.margin >= 0);
+  const show = (ok.length ? ok : fitsList).slice(0, 3);
+  const best = show[0];
+  const span = high - low, room = range.high - range.low;
+  const line = ok.length
+    ? `In ${best.key.title} the melody runs ${midiName(low + best.d)}–${midiName(high + best.d)}, inside your range with ${best.margin} half step${best.margin === 1 ? '' : 's'} to spare.`
+    : span > room
+      ? `The melody spans ${span} half steps, more than your ${room}; ${best.key.title} comes closest (${-best.margin} over at one end).`
+      : `No key fits exactly; ${best.key.title} comes closest (${-best.margin} half step${best.margin === -1 ? '' : 's'} out).`;
+  box.innerHTML = `${yours} ${line}<div class="tpSuggest">${show.map((f) => `<button class="playBtn" data-key="${f.key.name}">${f.key.title}</button>`).join('')}</div>`;
+  box.querySelectorAll('[data-key]').forEach((b) => b.addEventListener('click', () => { tp.to = b.dataset.key; tpSave(); renderTranspose(); }));
+}
+
+// For programmatic checks (tests); not used by the page itself.
+window.CircleTranspose = { parseChords, detectKey, scoreKey, chordName, numeral, spellIn, shiftWords, voiceFits, KEYS, keyAt };
+
 // ----- Prefs and start-up ------------------------------------------------------
 const PREFS_KEY = 'circle.prefs.v1';
 function savePrefs() {
@@ -861,9 +1283,14 @@ function init() {
   if (!/^[oi](\d|1[01])$/.test(state.sel)) state.sel = 'o0';
   if (!DRILLS.some((d) => d.id === state.drill)) state.drill = 'mixed';
   if (!STATUS[state.mode]) state.mode = 'explore';
+  // Deep links (from the Today plan) win over the last visit's choices.
+  const url = new URLSearchParams(location.search);
+  if (STATUS[url.get('mode')]) state.mode = url.get('mode');
+  if (DRILLS.some((d) => d.id === url.get('drill'))) { state.drill = url.get('drill'); if (!url.get('mode')) state.mode = 'practice'; }
 
   buildWheel();
   buildTricks();
+  initTranspose(url);
 
   const chips = $('drillChips');
   DRILLS.forEach((d) => {

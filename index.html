@@ -186,12 +186,15 @@
       <!-- 7 ---------------------------------------------------------------->
       <section id="practice" class="lesson">
         <h2><span class="secNum">7</span>Practice</h2>
-        <p>Short questions to check what's sunk in. Scores count for this visit only.</p>
+        <p>Short questions to check what's sunk in. Your progress is saved on this device, and the
+          questions you find hardest come back more often.</p>
         <div id="quizTypes" role="tablist" aria-label="Question type">
           <button role="tab" data-type="ear">Interval by ear</button>
           <button role="tab" data-type="name">Interval from notes</button>
           <button role="tab" data-type="degree">Scale degrees</button>
           <button role="tab" data-type="chord">Chords in a key</button>
+          <button role="tab" data-type="chordear">Chords by ear</button>
+          <button role="tab" data-type="progear">Progressions by ear</button>
         </div>
         <div id="quiz">
           <div id="quizQuestion"></div>
@@ -202,6 +205,13 @@
             <span id="quizScore"></span>
             <button id="quizNext" class="fileBtn">Next question</button>
           </div>
+        </div>
+        <div id="quizProgress">
+          <div class="qpHead"><h3>Your progress</h3><span id="quizProgressTotal"></span></div>
+          <div class="qpRow qpLabels" aria-hidden="true"><span class="qpName"></span><span class="qpBar"></span><span class="qpStat">Right</span><span class="qpStat">Mastered</span></div>
+          <div id="quizProgressRows"></div>
+          <p class="qpNote">Something counts as mastered after three right answers in a row.
+            <button id="quizReset" class="linkBtn" type="button">Reset progress</button></p>
         </div>
       </section>
     </main>

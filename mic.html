@@ -27,15 +27,21 @@
     <a class="tab" href="today.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg><span>Today</span></a>
   </nav>
   <header id="topbar">
-    <h1>Live Mic Spectrogram</h1>
+    <h1 id="pageTitle">Live Mic Spectrogram</h1>
+
+    <div id="modeTabs" role="tablist" aria-label="Tool">
+      <button type="button" role="tab" id="tab-spectrogram" data-mode="spectrogram" aria-selected="true" aria-controls="stage">Spectrogram</button>
+      <button type="button" role="tab" id="tab-tuner" data-mode="tuner" aria-selected="false" aria-controls="tunerView">Tuner</button>
+      <button type="button" role="tab" id="tab-metronome" data-mode="metronome" aria-selected="false" aria-controls="metroView">Metronome</button>
+    </div>
 
     <div id="micControls">
       <button id="startBtn" class="fileBtn primary">● Start mic</button>
       <button id="freezeBtn" class="fileBtn" disabled>❚❚ Freeze</button>
-      <select id="deviceSelect" title="Input device">
+      <select id="deviceSelect" title="Input device" aria-label="Input device">
         <option value="">Default input</option>
       </select>
-      <span class="ctrlLabel">Axis
+      <span class="ctrlLabel" id="axisLabel">Axis
         <select id="lowSelect" title="Lowest note on the vertical axis"></select>
         <span class="axisDash">–</span>
         <select id="highSelect" title="Highest note on the vertical axis"></select>
@@ -56,10 +62,84 @@
 
   <div id="statusBar"><span id="statusText">Press “Start mic” to begin.</span><span id="scaleText"></span></div>
 
-  <main id="stage">
+  <main id="stage" role="tabpanel" aria-labelledby="tab-spectrogram">
     <canvas id="micCanvas"></canvas>
     <div id="hint">Microphone is off</div>
   </main>
+
+  <section id="tunerView" class="toolView" role="tabpanel" aria-labelledby="tab-tuner" hidden>
+    <div class="tnInner">
+      <div id="tnDisplay" class="idle" aria-live="off">
+        <div id="tnNoteRow">
+          <span id="tnNote">–</span><span id="tnOctave"></span>
+        </div>
+        <div id="tnHz">Press “Start mic”, then play or sing a note</div>
+        <svg id="tnGauge" viewBox="0 0 320 178" role="img" aria-label="Tuning needle">
+          <g id="tnTicks"></g>
+          <path id="tnZone" d=""/>
+          <g id="tnNeedle"><line x1="160" y1="164" x2="160" y2="30"/><circle cx="160" cy="164" r="7"/></g>
+        </svg>
+        <div id="tnCents" aria-live="polite">&nbsp;</div>
+        <div id="tnDirection">&nbsp;</div>
+      </div>
+      <div id="tnHistoryWrap">
+        <span class="tnSmall">Last 8 seconds</span>
+        <canvas id="tnHistory" aria-label="Recent pitch, in cents from the note"></canvas>
+      </div>
+      <div id="tnSettings">
+        <div class="tnField">
+          <span class="tnLabel" id="refLabel">Reference A4</span>
+          <div class="stepper" role="group" aria-labelledby="refLabel">
+            <button type="button" class="fileBtn stepBtn" id="refDown" aria-label="Lower reference pitch">−</button>
+            <output id="refValue" aria-live="polite">440 Hz</output>
+            <button type="button" class="fileBtn stepBtn" id="refUp" aria-label="Raise reference pitch">+</button>
+          </div>
+        </div>
+        <label class="tnField">
+          <span class="tnLabel">Target note</span>
+          <select id="targetSelect"><option value="">Nearest note</option></select>
+        </label>
+      </div>
+    </div>
+  </section>
+
+  <section id="metroView" class="toolView" role="tabpanel" aria-labelledby="tab-metronome" hidden>
+    <div class="mtInner">
+      <div id="mtBeats" aria-hidden="true"></div>
+      <div id="mtTempo">
+        <output id="mtBpm" aria-live="polite">120</output>
+        <span id="mtBpmUnit">BPM</span>
+        <span id="mtMarking">Allegro</span>
+      </div>
+      <div id="mtTempoRow">
+        <button type="button" class="fileBtn stepBtn" id="bpmDown" aria-label="Slower">−</button>
+        <input type="range" id="bpmSlider" min="30" max="240" step="1" value="120" aria-label="Tempo in beats per minute">
+        <button type="button" class="fileBtn stepBtn" id="bpmUp" aria-label="Faster">+</button>
+      </div>
+      <div id="mtRow2">
+        <div class="tnField">
+          <span class="tnLabel" id="beatsLabel">Beats per bar</span>
+          <div class="stepper" role="group" aria-labelledby="beatsLabel">
+            <button type="button" class="fileBtn stepBtn" id="beatsDown" aria-label="Fewer beats per bar">−</button>
+            <output id="beatsValue" aria-live="polite">4</output>
+            <button type="button" class="fileBtn stepBtn" id="beatsUp" aria-label="More beats per bar">+</button>
+          </div>
+        </div>
+        <button type="button" class="fileBtn" id="tapBtn" title="Tap a few times to set the tempo (key T)">Tap tempo</button>
+      </div>
+      <div class="tnField">
+        <span class="tnLabel" id="subLabel">Subdivision</span>
+        <div id="subChips" role="radiogroup" aria-labelledby="subLabel">
+          <button type="button" role="radio" data-sub="1" aria-checked="true">None</button>
+          <button type="button" role="radio" data-sub="2" aria-checked="false">8ths</button>
+          <button type="button" role="radio" data-sub="3" aria-checked="false">Triplets</button>
+          <button type="button" role="radio" data-sub="4" aria-checked="false">16ths</button>
+        </div>
+      </div>
+      <button type="button" class="fileBtn primary" id="metroBtn">Start</button>
+      <p class="tnSmall" id="mtKeys">Space starts and stops. T taps the tempo.</p>
+    </div>
+  </section>
 
   <script src="practice.js"></script>
   <script src="mic.js"></script>

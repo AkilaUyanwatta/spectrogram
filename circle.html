@@ -34,6 +34,7 @@
       <button role="tab" data-mode="explore">Explore</button>
       <button role="tab" data-mode="tricks">Memory tricks</button>
       <button role="tab" data-mode="practice">Practice</button>
+      <button role="tab" data-mode="transpose">Transpose</button>
       <button role="tab" data-mode="progress">Progress</button>
     </div>
   </header>
@@ -77,6 +78,35 @@
         </div>
       </section>
 
+      <!-- Transpose -->
+      <section class="pane" data-pane="transpose">
+        <label class="fieldLabel" for="tpInput">Song chords</label>
+        <textarea id="tpInput" rows="2" placeholder="G D Em C" spellcheck="false" autocapitalize="off" autocomplete="off" autocorrect="off"></textarea>
+        <div id="tpChips" class="tpPills" aria-label="Add a chord"></div>
+        <div id="tpExamples" class="tpExamples">Try
+          <button data-chords="G D Em C">G D Em C</button>
+          <button data-chords="Am F C G">Am F C G</button>
+          <button data-chords="C G/B Am Em F C/E Dm7 G7">C G/B Am Em F C/E Dm7 G7</button>
+        </div>
+        <p id="tpUnknown" class="tpWarn" aria-live="polite"></p>
+        <div class="tpKeys">
+          <label class="ctrlLabel">Song key <select id="tpFrom"></select></label>
+          <label class="ctrlLabel">New key <select id="tpTo"></select></label>
+        </div>
+        <p id="tpDetect" class="note" aria-live="polite"></p>
+        <p id="tpShift" aria-live="polite" hidden></p>
+        <div id="tpResult"></div>
+        <div class="tpLegend"><span><i class="src"></i>Song chords</span><span><i class="dst"></i>In the new key</span></div>
+        <section id="tpVoice">
+          <h3>Fit my voice</h3>
+          <div id="tpMelody" class="tpKeys" hidden>
+            <label class="ctrlLabel">Melody low <select id="tpMelLow"></select></label>
+            <label class="ctrlLabel">Melody high <select id="tpMelHigh"></select></label>
+          </div>
+          <p id="tpVoiceBody" class="note"></p>
+        </section>
+      </section>
+
       <!-- Progress -->
       <section class="pane" data-pane="progress">
         <p class="paneIntro">The circle shows how well you know each key, from every question that involved it.
@@ -89,8 +119,8 @@
     </aside>
   </div>
 
-  <script src="practice.js"></script>
   <script src="piano.js"></script>
+  <script src="practice.js"></script>
   <script src="circle.js"></script>
   <script src="pwa.js"></script>
 </body>

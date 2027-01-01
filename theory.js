@@ -481,10 +481,83 @@ function renderAll() {
 }
 
 // ----- Practice ------------------------------------------------------------
-const quiz = { type: 'ear', q: null, right: 0, total: 0, allIntervals: false };
+const quiz = { type: 'ear', q: null, right: 0, total: 0, allIntervals: false, answered: 0, stepDone: false };
 const pick = (arr) => arr[Math.floor(Math.random() * arr.length)];
 const shuffle = (arr) => arr.map((v) => [Math.random(), v]).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
 const EAR_BASIC = [3, 4, 5, 7, 12];
+
+const QUIZ_NAMES = {
+  ear: 'Interval by ear', name: 'Interval from notes', degree: 'Scale degrees',
+  chord: 'Chords in a key', chordear: 'Chords by ear', progear: 'Progressions by ear',
+};
+
+// Chord types for "Chords by ear": the four triads, then three 7th chords.
+const EAR_TRIADS = [0, 1, 2, 3].map((i) => CHORD_TYPES[i]);
+const EAR_SEVENTHS = [7, 6, 8].map((i) => CHORD_TYPES[i]); // dominant, major, minor 7th
+// One line on what gives each type its sound, shown after answering.
+const CHORD_WHY = {
+  Major: 'the middle note is 4 half steps above the root (a major 3rd), with a perfect 5th on top',
+  Minor: 'the middle note is only 3 half steps above the root (a minor 3rd); the 5th is still perfect',
+  Diminished: 'two minor 3rds stacked, so the top note is squeezed to 6 half steps, a tense tritone',
+  Augmented: 'two major 3rds stacked, so the top note is pushed up to 8 half steps and never settles',
+  'Dominant 7th': 'a major chord with a minor 7th on top (10 half steps), which pulls toward home',
+  'Major 7th': 'a major chord with a major 7th on top (11 half steps), a half step under the octave: soft, not tense',
+  'Minor 7th': 'a minor chord with a minor 7th on top (10 half steps): dark but relaxed',
+};
+const INVERSION_NAMES = ['root position', '1st inversion', '2nd inversion', '3rd inversion'];
+
+// Progressions for "Progressions by ear": the page's list plus a few common
+// relatives, so there are always enough believable wrong answers.
+const EAR_PROGRESSIONS = {
+  major: [...PROGRESSIONS.major.map((p) => p.degs), [0, 3, 0, 4], [5, 3, 0, 4], [0, 4, 3, 0]],
+  minor: [...PROGRESSIONS.minor.map((p) => p.degs), [0, 5, 6, 0], [0, 3, 6, 2], [0, 6, 5, 4]],
+};
+const progId = (degs) => degs.join('');
+
+// ----- Practice: spaced repetition -------------------------------------------
+// A simple Leitner scheme, as on the Circle page: every question is about one
+// item (an interval, a degree, a chord type...). Right moves it up a box,
+// wrong sends it back to box 0, and lower boxes are asked more often, so weak
+// spots keep coming back. Box 3 or more (three right in a row) counts as mastered.
+const STATS_KEY = 'theory.stats.v1';
+const BOX_WEIGHT = [8, 4, 2, 1, 0.5];
+const MASTERED_BOX = 3;
+const freshStats = () => ({ items: {}, types: {}, opts: {} });
+let stats = freshStats();
+try { stats = Object.assign(stats, JSON.parse(localStorage.getItem(STATS_KEY)) || {}); } catch (_) {}
+const saveStats = () => { try { localStorage.setItem(STATS_KEY, JSON.stringify(stats)); } catch (_) {} };
+const itemBox = (type, id) => (stats.items[`${type}:${id}`] || { box: 0 }).box;
+
+// Every item each question type can ask about, for the "mastered N of M" count.
+const QUIZ_ITEMS = {
+  ear: INTERVALS.slice(1).map((i) => i.semi),
+  name: INTERVALS.slice(1, 12).map((i) => i.semi),
+  degree: ['major', 'minor'].flatMap((m) => [1, 2, 3, 4, 5, 6].map((i) => `${m}:${i}`)),
+  chord: [...[1, 3, 4, 5, 6].map((i) => `major:${i}`), ...[2, 3, 4, 5, 6].map((i) => `minor:${i}`)],
+  chordear: [...EAR_TRIADS, ...EAR_SEVENTHS].map((t) => t.name),
+  progear: ['major', 'minor'].flatMap((m) => EAR_PROGRESSIONS[m].map((d) => `${m}:${progId(d)}`)),
+};
+
+function record(type, id, ok) {
+  const k = `${type}:${id}`;
+  const it = stats.items[k] || { box: 0, seen: 0, right: 0 };
+  it.seen++;
+  if (ok) { it.right++; it.box = Math.min(4, it.box + 1); } else it.box = 0;
+  stats.items[k] = it;
+  const t = stats.types[type] || { seen: 0, right: 0 };
+  t.seen++;
+  if (ok) t.right++;
+  stats.types[type] = t;
+  saveStats();
+}
+
+// Pick a candidate, favouring items in low boxes (unseen ones count as box 0).
+function weighted(type, candidates) {
+  const ws = candidates.map((c) => BOX_WEIGHT[itemBox(type, c)]);
+  let r = Math.random() * ws.reduce((a, b) => a + b, 0);
+  for (let i = 0; i < candidates.length; i++) { r -= ws[i]; if (r <= 0) return candidates[i]; }
+  return candidates[candidates.length - 1];
+}
 
 // A random key's spelling info, for questions that don't use the page's key.
 function randomKey(mode = 'major') {
@@ -509,73 +582,231 @@ function optionsFrom(correct, pool, n = 4) {
   return shuffle([correct, ...others]);
 }
 
-function newQuestion() {
-  const t = quiz.type;
-  let q;
-  if (t === 'ear') {
+// A chord on `root` with the lowest `inv` notes moved up an octave.
+function voiced(type, root, inv) {
+  const m = type.ivs.map((s) => root + s);
+  for (let i = 0; i < inv; i++) m.push(m.shift() + 12);
+  return m;
+}
+// Played together, or one note at a time and then together.
+function earChordEvents(midis, broken, readout = 'Listen…') {
+  if (!broken) return [{ midis, at: 0, dur: 1.8, readout }];
+  const gap = 0.4;
+  return [
+    ...midis.map((m, i) => ({ midis: [m], at: i * gap, dur: gap - 0.02, readout: i === 0 ? readout : null })),
+    { midis, at: midis.length * gap + 0.1, dur: 1.6 },
+  ];
+}
+
+// Roman numerals of a progression in the page's key, e.g. "I–V–vi–IV".
+const progLabel = (degs) => degs.map((d) => K.triads[d].num).join('–');
+
+function progEarEvents(degs, beat, chipEls = []) {
+  return degs.flatMap((d, i) => {
+    const t = K.triads[d];
+    // The root an octave down as a bass note makes the harmony easier to follow.
+    return [{ midis: [t.midis[0] - 12, ...t.midis], at: i * beat, dur: beat - 0.06, els: chipEls[i] ? [chipEls[i]] : [], readout: chipEls.length ? `<b>${t.num}</b>: <b>${t.name}</b>` : 'Listen…' }];
+  });
+}
+
+function seventhsOn() {
+  // Sevenths unlock by themselves once the four triads are mastered.
+  if (stats.opts.sevenths == null && EAR_TRIADS.every((t) => itemBox('chordear', t.name) >= MASTERED_BOX)) {
+    stats.opts.sevenths = true;
+    stats.opts.seventhsAuto = true;
+    saveStats();
+  }
+  return !!stats.opts.sevenths;
+}
+
+// Each builder returns { text, answer, options, item, explain, replay?, after?, tools? }.
+const QUESTIONS = {
+  ear() {
     const set = quiz.allIntervals ? INTERVALS.slice(1).map((i) => i.semi) : EAR_BASIC;
-    const semi = pick(set);
+    const semi = weighted('ear', set);
     const root = 55 + Math.floor(Math.random() * 12);
-    q = {
+    const q = {
+      item: semi,
       text: 'Which interval is this?',
       answer: INTERVALS[semi].name,
       options: set.map((s) => INTERVALS[s].name),
       replay: () => play(intervalEvents(root, root + semi, [], 'Listen…')),
       explain: () => `It was <b>${noteLabel(root)}</b> to <b>${noteLabel(root + semi)}</b>, ${semi} half steps. Think “${INTERVALS[semi].song}”.`,
     };
-    q.replay();
-  } else if (t === 'name') {
-    // Re-roll anything that needs a double sharp/flat (D♭ to E𝄫): correct, but no help to a beginner.
-    let iv, pc, rootName, letter, top;
+    q.tools = () => {
+      const again = el('button', 'playBtn', '▶ Play');
+      again.onclick = q.replay;
+      const lbl = el('label', null, `<input type="checkbox" ${quiz.allIntervals ? 'checked' : ''}> All intervals (otherwise m3, M3, P4, P5, octave)`);
+      lbl.querySelector('input').onchange = (e) => { quiz.allIntervals = e.target.checked; newQuestion(); };
+      return [again, lbl];
+    };
+    return q;
+  },
+
+  name() {
+    const iv = INTERVALS[weighted('name', QUIZ_ITEMS.name)];
+    // Re-roll any root that needs a double sharp/flat (D♭ to E𝄫): correct, but no help to a beginner.
+    let pc, rootName, letter, top;
     do {
-      iv = pick(INTERVALS.slice(1, 12));
       pc = Math.floor(Math.random() * 12);
       rootName = ROOT_NAMES.major[pc];
       letter = LETTERS.indexOf(rootName[0]);
       top = spell(letter + iv.steps, pc + iv.semi);
     } while (/[𝄪𝄫]/.test(top));
     const m = rootMidiFor(pc);
-    q = {
+    const letters = Array.from({ length: iv.steps + 1 }, (_, i) => LETTERS[mod(letter + i, 7)]).join(' ');
+    return {
+      item: iv.semi,
       text: `What interval is <b>${rootName}</b> up to <b>${top}</b>?`,
       answer: iv.name,
       options: optionsFrom(iv.name, INTERVALS.slice(1, 12).map((i) => i.name)),
+      explain: () => `Count the letters: ${letters} gives the number. Count the half steps: ${iv.semi} makes it <span class="q q-${iv.q}">${iv.name.toLowerCase()}</span>.`,
+      after: () => play(intervalEvents(m, m + iv.semi, [], `<b>${rootName}</b> to <b>${top}</b>: ${iv.name}`)),
     };
-    const letters = Array.from({ length: iv.steps + 1 }, (_, i) => LETTERS[mod(letter + i, 7)]).join(' ');
-    q.explain = () => `Count the letters: ${letters} gives the number. Count the half steps: ${iv.semi} makes it <span class="q q-${iv.q}">${iv.name.toLowerCase()}</span>.`;
-    q.after = () => play(intervalEvents(m, m + iv.semi, [], `<b>${rootName}</b> to <b>${top}</b>: ${iv.name}`));
-  } else if (t === 'degree') {
-    const k = randomKey(pick(['major', 'major', 'minor']));
-    const i = 1 + Math.floor(Math.random() * 6);
+  },
+
+  degree() {
+    const item = weighted('degree', QUIZ_ITEMS.degree);
+    const [mode, d] = item.split(':');
+    const i = Number(d);
+    const k = randomKey(mode);
     const ordinal = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th'][i];
     const answer = k.scale[i];
     // Wrong answers: other notes of the scale, and the right letter a half step off (E vs E♭).
     const tpc = k.pc + SCALE_SEMIS[k.mode][i];
     const pool = [...k.scale, spell(k.letter + i, tpc - 1), spell(k.letter + i, tpc + 1)]
       .filter((n) => n === answer || !/[𝄪𝄫]/.test(n));
-    q = {
+    const m = rootMidiFor(k.pc);
+    return {
+      item,
       text: `What is the <b>${ordinal}</b> note of <b>${k.name} ${k.mode}</b>?`,
       answer,
       options: optionsFrom(answer, pool),
       explain: () => `${k.name} ${k.mode}: ${k.scale.map((n, j) => (j === i ? `<b>${n}</b>` : n)).join(' ')}`,
+      after: () => play(intervalEvents(m, m + SCALE_SEMIS[k.mode][i], [], `<b>${k.name}</b> to <b>${answer}</b>`)),
     };
-    const m = rootMidiFor(k.pc);
-    q.after = () => play(intervalEvents(m, m + SCALE_SEMIS[k.mode][i], [], `<b>${k.name}</b> to <b>${answer}</b>`));
-  } else {
-    const k = randomKey(pick(['major', 'major', 'minor']));
-    const i = pick(k.mode === 'major' ? [1, 3, 4, 5, 6] : [2, 3, 4, 5, 6]);
+  },
+
+  chord() {
+    const item = weighted('chord', QUIZ_ITEMS.chord);
+    const [mode, d] = item.split(':');
+    const i = Number(d);
+    const k = randomKey(mode);
     const tr = k.triads[i];
-    q = {
+    const m = rootMidiFor(k.pc);
+    const semis = [i, i + 2, i + 4].map((j) => SCALE_SEMIS[k.mode][j % 7] + (j >= 7 ? 12 : 0));
+    return {
+      item,
       text: `What is the <b>${tr.num}</b> chord in <b>${k.name} ${k.mode}</b>?`,
       answer: tr.name,
       options: optionsFrom(tr.name, k.triads.map((x) => x.name)),
       explain: () => `${tr.num} is built on degree ${i + 1}, ${k.scale[i]}: <b>${tr.name}</b> = ${tr.notes.join(' ')}. Chords in ${k.name} ${k.mode}: ${k.triads.map((x) => `${x.num} ${x.name}`).join(', ')}.`,
+      after: () => play(chordEvents(semis.map((s) => m + s), 0, 1.6, [], `<b>${tr.name}</b>`)),
     };
-    const m = rootMidiFor(k.pc);
-    const semis = [i, i + 2, i + 4].map((j) => SCALE_SEMIS[k.mode][j % 7] + (j >= 7 ? 12 : 0));
-    q.after = () => play(chordEvents(semis.map((s) => m + s), 0, 1.6, [], `<b>${tr.name}</b>`));
-  }
-  quiz.q = q;
+  },
+
+  chordear() {
+    const types = seventhsOn() ? [...EAR_TRIADS, ...EAR_SEVENTHS] : EAR_TRIADS;
+    const name = weighted('chordear', types.map((t) => t.name));
+    const type = types.find((t) => t.name === name);
+    // Inversions come in once this chord type is going well (box 2+).
+    const inv = itemBox('chordear', type.name) >= 2 ? Math.floor(Math.random() * type.ivs.length) : 0;
+    // Roots C3 to D4 keep every voicing on the keyboard (top note at most C6).
+    const root = 48 + Math.floor(Math.random() * 15);
+    const midis = voiced(type, root, inv);
+    const q = {
+      item: type.name,
+      text: 'Which type of chord is this?',
+      answer: type.name,
+      options: types.map((t) => t.name),
+      replay: () => play(earChordEvents(midis, false)),
+    };
+    q.explain = (choice) => {
+      const invNote = inv ? ` (This one was in ${INVERSION_NAMES[inv]}, so the root wasn't at the bottom: the notes were ${notesText(midis)}.)` : '';
+      return `<span class="q q-${type.q}">${type.name}</span>: ${CHORD_WHY[type.name]}.${invNote}`;
+    };
+    // Compare the right chord with the one chosen, on the same root and voicing.
+    q.compare = (choice) => {
+      const chosen = types.find((t) => t.name === choice);
+      const row = el('div', 'quizCompare');
+      const mk = (t, tag) => {
+        const b = el('button', 'playBtn', `▶ ${t.name} <span class="muted">${tag}</span>`);
+        const m = voiced(t, root, Math.min(inv, t.ivs.length - 1));
+        b.onclick = () => play(earChordEvents(m, false, `<b>${t.name}</b>: ${notesText(m)}`));
+        return b;
+      };
+      row.appendChild(mk(type, 'right answer'));
+      if (chosen && chosen !== type) row.appendChild(mk(chosen, 'your answer'));
+      return row;
+    };
+    q.tools = () => {
+      const again = el('button', 'playBtn', '▶ Play');
+      again.onclick = q.replay;
+      const broken = el('button', 'playBtn', '▶ One note at a time');
+      broken.onclick = () => play(earChordEvents(midis, true));
+      const lbl = el('label', null, `<input type="checkbox" ${seventhsOn() ? 'checked' : ''}> Include 7th chords`);
+      lbl.querySelector('input').onchange = (e) => { stats.opts.sevenths = e.target.checked; saveStats(); newQuestion(); };
+      return [again, broken, lbl];
+    };
+    return q;
+  },
+
+  progear() {
+    const list = EAR_PROGRESSIONS[K.mode];
+    const id = weighted('progear', list.map((d) => `${K.mode}:${progId(d)}`));
+    const degs = list.find((d) => `${K.mode}:${progId(d)}` === id);
+    const answer = progLabel(degs);
+    const q = {
+      item: id,
+      text: `Which progression is this? <span class="muted qKey">in ${K.title}</span>`,
+      answer,
+      options: optionsFrom(answer, list.map(progLabel)),
+      replay: (beat = 1.1) => play(progEarEvents(degs, beat)),
+    };
+    q.explain = () => {
+      const p = PROGRESSIONS[K.mode].find((x) => progId(x.degs) === progId(degs));
+      return `${answer} in ${K.title}: ${degs.map((d) => `<b>${K.triads[d].name}</b>`).join(' ')}.${p ? ' ' + p.note : ''}`;
+    };
+    // After answering, show the chords so they light up as they play.
+    q.compare = () => {
+      const row = el('div', 'quizCompare');
+      const chords = el('div', 'pChords');
+      const chips = degs.map((d) => {
+        const chip = el('span', 'pChord', `<span class="pNum">${K.triads[d].num}</span><span class="pName">${K.triads[d].name}</span>`);
+        chords.appendChild(chip);
+        return chip;
+      });
+      const btn = el('button', 'playBtn', '▶ Play again');
+      btn.onclick = () => play(progEarEvents(degs, 1.1, chips));
+      row.append(btn, chords);
+      q.chips = chips;
+      return row;
+    };
+    // Play it once more straight away with the chords lighting up.
+    q.after = () => play(progEarEvents(degs, 1.1, q.chips));
+    q.tools = () => {
+      const again = el('button', 'playBtn', '▶ Play');
+      again.onclick = () => q.replay(1.1);
+      const slow = el('button', 'playBtn', '▶ Slower');
+      slow.onclick = () => q.replay(1.9);
+      return [again, slow, el('span', 'quizHint', 'Change the key at the top to hear it elsewhere.')];
+    };
+    return q;
+  },
+};
+
+// Builds a question without playing anything (used by tests and by newQuestion).
+function makeQuestion(type = quiz.type) {
+  const q = QUESTIONS[type]();
+  q.type = type;
+  return q;
+}
+
+// quiet: don't auto-play (e.g. on page load, before the user has touched anything).
+function newQuestion(quiet = false) {
+  quiz.q = makeQuestion();
   renderQuestion();
+  if (quiz.q.replay && !quiet) quiz.q.replay();
 }
 
 function renderQuestion() {
@@ -583,15 +814,10 @@ function renderQuestion() {
   $('quizQuestion').innerHTML = q.text;
   const tools = $('quizTools');
   tools.innerHTML = '';
-  if (quiz.type === 'ear') {
-    const again = el('button', 'playBtn', '▶ Play again');
-    again.onclick = q.replay;
-    const lbl = el('label', null, `<input type="checkbox" ${quiz.allIntervals ? 'checked' : ''}> All intervals (otherwise m3, M3, P4, P5, octave)`);
-    lbl.querySelector('input').onchange = (e) => { quiz.allIntervals = e.target.checked; newQuestion(); };
-    tools.append(again, lbl);
-  }
+  if (q.tools) tools.append(...q.tools());
   const opts = $('quizOptions');
   opts.innerHTML = '';
+  opts.classList.toggle('long', quiz.type === 'progear');
   q.options.forEach((o) => {
     const b = el('button', 'opt', o);
     b.onclick = () => answer(b, o);
@@ -609,27 +835,100 @@ function answer(btn, choice) {
   const ok = choice === q.answer;
   quiz.total++;
   if (ok) quiz.right++;
+  const sevenWas = !!stats.opts.sevenths;
+  record(q.type, q.item, ok);
   document.querySelectorAll('#quizOptions .opt').forEach((b) => {
     b.disabled = true;
     if (b.textContent === q.answer) b.classList.add('right');
   });
   if (!ok) btn.classList.add('wrong');
-  $('quizFeedback').innerHTML = `${ok ? '<span class="ok">Right.</span>' : `<span class="no">Not quite: it's ${q.answer}.</span>`} ${q.explain()}`;
+  const fb = $('quizFeedback');
+  fb.innerHTML = `${ok ? '<span class="ok">Right.</span>' : `<span class="no">Not quite: it's ${q.answer}.</span>`} ${q.explain(choice)}`;
+  if (q.compare) fb.appendChild(q.compare(choice));
+  if (q.type === 'chordear' && !sevenWas && seventhsOn()) {
+    fb.appendChild(el('p', 'quizUnlock', 'You know the four triads well now, so 7th chords are switched on. Untick “Include 7th chords” to go back.'));
+  }
   if (q.after) q.after();
   $('quizNext').textContent = 'Next question';
   renderScore();
+  renderProgress();
+  stepProgress();
   $('quizNext').focus();
+}
+
+// Plan steps from the Today page: log every answer, finish after `goal` of them.
+function stepProgress() {
+  quiz.answered++;
+  if (!window.Practice) return;
+  Practice.log('theory');
+  const goal = Practice.goal > 0 ? Practice.goal : 5;
+  if (Practice.step && !quiz.stepDone && quiz.answered >= goal) {
+    quiz.stepDone = true;
+    Practice.completeStep(Practice.step, `${goal} questions answered.`);
+  }
 }
 
 function renderScore() {
   $('quizScore').textContent = quiz.total ? `${quiz.right} of ${quiz.total} right this visit` : '';
 }
 
-function setQuizType(type) {
+// Per type accuracy and how many items are mastered, from the saved stats.
+function renderProgress() {
+  let mastered = 0, all = 0;
+  const rows = Object.keys(QUIZ_NAMES).map((type) => {
+    const items = QUIZ_ITEMS[type];
+    const m = items.filter((id) => itemBox(type, id) >= MASTERED_BOX).length;
+    mastered += m;
+    all += items.length;
+    const s = stats.types[type];
+    const pct = s && s.seen ? Math.round((s.right / s.seen) * 100) : 0;
+    return `<div class="qpRow${type === quiz.type ? ' current' : ''}"><span class="qpName">${QUIZ_NAMES[type]}</span>` +
+      `<span class="qpBar"><i style="width:${(m / items.length) * 100}%"></i></span>` +
+      `<span class="qpStat">${s && s.seen ? `${pct}% of ${s.seen}` : 'not tried'}</span>` +
+      `<span class="qpStat">${m} of ${items.length}</span></div>`;
+  }).join('');
+  $('quizProgressTotal').textContent = `Mastered ${mastered} of ${all}`;
+  $('quizProgressRows').innerHTML = rows;
+}
+
+function setQuizType(type, quiet = false) {
   quiz.type = type;
   document.querySelectorAll('#quizTypes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === type)));
   stopAll();
-  newQuestion();
+  newQuestion(quiet);
+  renderProgress();
+}
+
+// Two clicks to reset, so a stray click doesn't wipe weeks of practice.
+function setupReset() {
+  const btn = $('quizReset');
+  let armed = null;
+  btn.addEventListener('click', () => {
+    if (!armed) {
+      btn.textContent = 'Click again to erase your progress';
+      armed = setTimeout(() => { armed = null; btn.textContent = 'Reset progress'; }, 4000);
+      return;
+    }
+    clearTimeout(armed);
+    armed = null;
+    btn.textContent = 'Reset progress';
+    stats = freshStats();
+    saveStats();
+    renderProgress();
+  });
+}
+
+// index.html?quiz=<type>#practice: open on that question type, scrolled to Practice.
+// The page scrolls inside #content, not the window, so scroll that.
+function scrollToPractice() {
+  const c = $('content'), sec = $('practice');
+  // Instant: a smooth scroll on page load would look like the page jumping about.
+  c.scrollTo({ top: c.scrollTop + sec.getBoundingClientRect().top - c.getBoundingClientRect().top, behavior: 'instant' });
+}
+
+// The key decides the progression quiz's chords and numerals, so ask afresh.
+function keyChanged() {
+  if (quiz.type === 'progear') newQuestion(true);
 }
 
 // ----- Prefs, controls, init --------------------------------------------------
@@ -686,8 +985,8 @@ function init() {
   startPiano();
   renderAll();
 
-  $('keySelect').addEventListener('change', (e) => { state.pc = parseInt(e.target.value, 10); savePrefs(); stopAll(); renderAll(); });
-  $('modeSelect').addEventListener('change', (e) => { state.mode = e.target.value; fillKeySelect(); savePrefs(); stopAll(); renderAll(); });
+  $('keySelect').addEventListener('change', (e) => { state.pc = parseInt(e.target.value, 10); savePrefs(); stopAll(); renderAll(); keyChanged(); });
+  $('modeSelect').addEventListener('change', (e) => { state.mode = e.target.value; fillKeySelect(); savePrefs(); stopAll(); renderAll(); keyChanged(); });
   $('styleSelect').addEventListener('change', (e) => { state.style = e.target.value; savePrefs(); });
   $('stopBtn').addEventListener('click', stopAll);
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') stopAll(); });
@@ -722,12 +1021,18 @@ function init() {
   document.querySelectorAll('#quizTypes button').forEach((b) => b.addEventListener('click', () => setQuizType(b.dataset.type)));
   $('quizNext').addEventListener('click', () => { stopAll(); newQuestion(); });
 
+  setupReset();
   trackSections();
-  // The ear quiz plays sound, so don't start it until the user picks it;
-  // open on a silent question type.
-  quiz.type = 'name';
-  document.querySelectorAll('#quizTypes button').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.type === 'name')));
-  newQuestion();
+  // Open on the type asked for in the link, else a silent one. Either way
+  // nothing plays until the user asks (browsers block sound before a tap anyway).
+  const asked = new URLSearchParams(location.search).get('quiz');
+  setQuizType(QUESTIONS[asked] ? asked : 'name', true);
+  if (QUESTIONS[asked]) {
+    scrollToPractice();
+    // Again once fonts and layout have settled, which can move the section.
+    requestAnimationFrame(scrollToPractice);
+    window.addEventListener('load', scrollToPractice, { once: true });
+  }
 }
 
 init();

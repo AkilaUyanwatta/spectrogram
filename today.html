@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<title>Today</title>
+<meta name="theme-color" content="#0b0d12">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Spectrogram">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="today.css">
+<link rel="stylesheet" href="ui.css">
+</head>
+<body class="page-today">
+  <nav id="appNav" aria-label="Sections of the app">
+    <a class="brand" href="./"><img src="icons/favicon-32.png" alt="" width="22" height="22"><span>Spectrogram</span></a>
+    <a class="tab" href="./"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18V5l11-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="17" cy="16" r="3"/></svg><span>Theory</span></a>
+    <a class="tab" href="train.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h3l2-6 4 12 3-9 2 3h4"/></svg><span>Train</span></a>
+    <a class="tab" href="circle.html"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="4"/><path d="M12 3v5"/></svg><span>Circle</span></a>
+    <a class="tab" href="mic.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Live pitch</span></a>
+    <a class="tab" href="spectro.html"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v4M8 7v10M12 4v16"/><path d="M16 8l5 4-5 4z"/></svg><span>Spectro</span></a>
+    <a class="tab" href="today.html" aria-current="page"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg><span>Today</span></a>
+  </nav>
+
+  <main id="todayMain">
+    <div id="todayGrid">
+      <section id="planCol" aria-labelledby="planTitle">
+        <header id="planHead">
+          <p id="todayDate"></p>
+          <h1 id="planTitle">Today’s practice</h1>
+          <p id="planIntro">About 10 minutes. Each step opens the right page and ticks itself off when you finish.</p>
+        </header>
+
+        <div id="planDone" hidden>
+          <svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21"/><path d="M15 24.5l6 6 12-13"/></svg>
+          <div>
+            <h2>Done for today</h2>
+            <p id="planDoneText"></p>
+          </div>
+        </div>
+
+        <ol id="planSteps"></ol>
+
+        <div id="planActions">
+          <a id="startBtn" class="fileBtn primary" href="#">Start</a>
+          <button id="newPlanBtn" class="fileBtn" type="button">New plan</button>
+        </div>
+      </section>
+
+      <div id="sideCol">
+        <section class="card" id="statsCard" aria-labelledby="statsTitle">
+          <h2 class="cardTitle" id="statsTitle">Practice time</h2>
+          <div id="statRow">
+            <div class="stat"><span class="statValue" id="streakValue">0</span><span class="statLabel" id="streakLabel">days in a row</span></div>
+            <div class="stat"><span class="statValue" id="minutesValue">0</span><span class="statLabel">min today</span></div>
+            <div class="stat"><span class="statValue" id="weekValue">0</span><span class="statLabel">min in 7 days</span></div>
+          </div>
+          <div id="chartWrap"></div>
+          <p class="note" id="chartNote">Time counts while a page is open and you’re using it, or while the mic is listening.</p>
+        </section>
+
+        <section class="card" id="rangeCard" aria-labelledby="rangeTitle">
+          <h2 class="cardTitle" id="rangeTitle">Your vocal range</h2>
+          <p id="rangeValue"></p>
+          <p class="note" id="rangeDetail"></p>
+          <div id="rangeKeys"></div>
+          <a id="rangeBtn" class="fileBtn" href="train.html?mode=range">Find your range</a>
+        </section>
+
+        <section class="card" id="settingsCard" aria-labelledby="settingsTitle">
+          <h2 class="cardTitle" id="settingsTitle">Settings</h2>
+
+          <fieldset class="seg" id="textSeg">
+            <legend>Reading size</legend>
+            <div class="segOpts">
+              <label><input type="radio" name="text" value="normal"><span>Normal</span></label>
+              <label><input type="radio" name="text" value="large"><span>Large</span></label>
+              <label><input type="radio" name="text" value="larger"><span>Larger</span></label>
+            </div>
+          </fieldset>
+
+          <fieldset class="seg" id="themeSeg">
+            <legend>Theme</legend>
+            <div class="segOpts">
+              <label><input type="radio" name="theme" value="dark"><span>Dark</span></label>
+              <label><input type="radio" name="theme" value="light"><span>Light</span></label>
+            </div>
+          </fieldset>
+
+          <div class="settingGroup">
+            <div class="settingLabel">Backup</div>
+            <div class="backupBtns">
+              <button id="exportBtn" class="fileBtn" type="button">Download backup</button>
+              <label class="fileBtn" id="importLabel">Restore from backup<input id="importInput" type="file" accept="application/json,.json"></label>
+            </div>
+            <p class="note" id="backupStatus" role="status"></p>
+            <p class="note">Your progress is stored only on this device, in this browser. Download a backup now and then to keep it safe or move it to another device.</p>
+          </div>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script src="practice.js"></script>
+  <script src="today.js"></script>
+  <script src="pwa.js"></script>
+</body>
+</html>

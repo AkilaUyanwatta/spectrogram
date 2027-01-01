@@ -50,7 +50,7 @@ body {
 }
 
 .fileBtn {
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 6px 12px;
@@ -58,7 +58,7 @@ body {
   cursor: pointer;
   font-size: 13px;
 }
-.fileBtn:hover { background: #232936; }
+.fileBtn:hover { background: var(--raised-hover); }
 
 #fileInput { display: none; }
 
@@ -79,7 +79,7 @@ body {
 }
 
 #transport button {
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text);
   width: 36px;
@@ -92,7 +92,7 @@ body {
   opacity: 0.35;
   cursor: default;
 }
-#transport button:not(:disabled):hover { background: #232936; }
+#transport button:not(:disabled):hover { background: var(--raised-hover); }
 
 #timeDisplay {
   font-variant-numeric: tabular-nums;
@@ -120,7 +120,7 @@ body {
 }
 #progressBarOuter {
   height: 6px;
-  background: #1c212b;
+  background: var(--raised);
   border-radius: 3px;
   overflow: hidden;
 }
@@ -186,7 +186,7 @@ body {
   padding: 6px 10px;
   white-space: nowrap;
 }
-#micLink:hover { background: #1c212b; }
+#micLink:hover { background: var(--raised); }
 
 #trainLink {
   font-size: 12px;
@@ -197,7 +197,7 @@ body {
   padding: 6px 10px;
   white-space: nowrap;
 }
-#trainLink:hover { background: #1c212b; }
+#trainLink:hover { background: var(--raised); }
 
 #theoryLink {
   font-size: 12px;
@@ -208,7 +208,7 @@ body {
   padding: 6px 10px;
   white-space: nowrap;
 }
-#theoryLink:hover { background: #1c212b; }
+#theoryLink:hover { background: var(--raised); }
 
 #circleLink {
   font-size: 12px;
@@ -219,4 +219,4 @@ body {
   padding: 6px 10px;
   white-space: nowrap;
 }
-#circleLink:hover { background: #1c212b; }
+#circleLink:hover { background: var(--raised); }

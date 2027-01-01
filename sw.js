@@ -4,12 +4,12 @@
 // (bypassing the browser's HTTP cache), and pages are only ever served from that
 // one set. So a page can never mix new HTML with an old script or stylesheet:
 // updates arrive all at once, as a new version of this file.
-const VERSION = 'v12';
+const VERSION = 'v13';
 const CACHE = `spectrogram-${VERSION}`;
 const FILES = [
-  './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html',
-  'style.css', 'mic.css', 'train.css', 'theory.css', 'circle.css', 'ui.css',
-  'app.js', 'mic.js', 'train.js', 'theory.js', 'circle.js', 'pwa.js', 'piano.js',
+  './', 'index.html', 'spectro.html', 'mic.html', 'train.html', 'theory.html', 'circle.html', 'today.html',
+  'style.css', 'mic.css', 'train.css', 'theory.css', 'circle.css', 'spectro.css', 'today.css', 'ui.css',
+  'app.js', 'mic.js', 'train.js', 'theory.js', 'circle.js', 'today.js', 'practice.js', 'pwa.js', 'piano.js',
   'manifest.webmanifest',
   'icons/icon-192.png', 'icons/icon-512.png', 'icons/maskable-512.png',
   'icons/apple-touch-icon.png', 'icons/favicon-32.png',

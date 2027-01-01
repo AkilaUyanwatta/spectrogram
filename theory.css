@@ -52,11 +52,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 #toc a::before {
   content: counter(sec);
   width: 14px;
-  color: #5c6675;
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
-#toc a:hover { color: var(--text); background: #1a1e27; }
-#toc a.current { color: var(--text); background: #1a1e27; }
+#toc a:hover { color: var(--text); background: var(--surface-hover); }
+#toc a.current { color: var(--text); background: var(--surface-hover); }
 #toc a.current::before { color: var(--accent); }
 
 #content {
@@ -95,7 +95,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 .lesson p, .lesson dd {
   font-size: 15px;
   line-height: 1.65;
-  color: #b9c0cb;
+  color: var(--text-2);
   max-width: 68ch;
   margin: 0 0 14px;
 }
@@ -104,7 +104,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 .callout {
   border-left: 3px solid var(--accent);
   padding: 8px 14px;
-  background: #10141b;
+  background: var(--surface);
   border-radius: 0 6px 6px 0;
 }
 .callout b { font-size: 16px; }
@@ -123,7 +123,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 .demoRow { display: flex; flex-wrap: wrap; gap: 8px; margin: 6px 0 18px; }
 
 .playBtn {
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 7px 12px;
@@ -131,7 +131,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   cursor: pointer;
   font-size: 13px;
 }
-.playBtn:hover { background: #232936; border-color: #36404f; }
+.playBtn:hover { background: var(--raised-hover); border-color: var(--border-strong); }
 .playBtn.playing { border-color: var(--accent); color: var(--accent); }
 
 /* ----- Section 1: chromatic row ----------------------------------------- */
@@ -147,13 +147,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   font-weight: 600;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: #10141b;
+  background: var(--surface);
   color: var(--text);
   cursor: pointer;
 }
 .noteChip small { display: block; font-size: 10px; font-weight: 400; color: var(--muted); margin-top: 2px; }
 .noteChip.black { background: #07080b; }
-.noteChip:hover { border-color: #36404f; }
+.noteChip:hover { border-color: var(--border-strong); }
 .noteChip.lit, .playBtn.lit { border-color: var(--accent); color: var(--accent); }
 
 /* ----- Section 2: step pattern ------------------------------------------ */
@@ -170,8 +170,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  border: 1px solid #36404f;
-  background: #10141b;
+  border: 1px solid var(--border-strong);
+  background: var(--surface);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -191,7 +191,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   font-size: 11px;
   color: var(--muted);
 }
-.spGap::after { content: ''; display: block; height: 2px; width: 100%; background: #36404f; margin-top: 4px; }
+.spGap::after { content: ''; display: block; height: 2px; width: 100%; background: var(--border-strong); margin-top: 4px; }
 .spGap.w { width: 52px; }
 .spGap.h { width: 26px; color: var(--q-minor); }
 .spGap.h::after { background: var(--q-minor); }
@@ -215,8 +215,8 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 }
 .theoryTable td {
   padding: 9px 10px;
-  border-bottom: 1px solid #1a1e27;
-  color: #c4cad4;
+  border-bottom: 1px solid var(--surface-hover);
+  color: var(--text-2);
   vertical-align: top;
 }
 .theoryTable td.big { font-size: 15px; font-weight: 600; color: var(--text); }
@@ -243,7 +243,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   background: none;
   color: var(--text);
   font: inherit;
-  border-top: 2px solid #36404f;
+  border-top: 2px solid var(--border-strong);
 }
 /* Tick marking the half step on the ruler line */
 .rCell::before {
@@ -254,7 +254,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   width: 2px;
   height: 12px;
   margin-left: -1px;
-  background: #36404f;
+  background: var(--border-strong);
 }
 .rCell .rSemi {
   position: absolute;
@@ -262,7 +262,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   left: 0;
   right: 0;
   font-size: 10px;
-  color: #5c6675;
+  color: var(--faint);
   font-variant-numeric: tabular-nums;
 }
 .rCell .rNote { display: block; font-size: 17px; font-weight: 650; }
@@ -275,13 +275,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   margin: 8px auto 0;
   background: transparent;
 }
-.rCell.inScale .rDot { background: #5c6675; }
+.rCell.inScale .rDot { background: var(--faint); }
 .rCell.q-perfect::before { background: var(--q-perfect); }
 .rCell.q-major::before { background: var(--q-major); }
 .rCell.q-minor::before { background: var(--q-minor); }
 .rCell.q-tritone::before { background: var(--q-dim); }
 .rCell .rNote { color: var(--text); }
-.rCell:hover, .rCell.lit { background: #141922; border-radius: 0 0 6px 6px; }
+.rCell:hover, .rCell.lit { background: var(--surface-hover); border-radius: 0 0 6px 6px; }
 .rCell.lit::before { height: 18px; }
 
 #rulerLegend { display: flex; flex-wrap: wrap; gap: 16px; font-size: 12px; color: var(--muted); margin-bottom: 8px; }
@@ -292,7 +292,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 .sw.q-minor { background: var(--q-minor); }
 .sw.q-tritone { background: var(--q-dim); }
 #rulerLegend .scaleKey { margin-left: auto; }
-#rulerLegend .dotKey { width: 8px; height: 8px; border-radius: 50%; background: #5c6675; display: inline-block; }
+#rulerLegend .dotKey { width: 8px; height: 8px; border-radius: 50%; background: var(--faint); display: inline-block; }
 
 .qualities { margin: 0 0 14px; }
 .qualities dt { font-size: 15px; margin-top: 12px; }
@@ -305,13 +305,13 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   border: 1px solid var(--border);
   border-radius: 8px;
   padding: 10px 12px;
-  background: #10141b;
+  background: var(--surface);
   cursor: pointer;
   text-align: left;
   color: var(--text);
   font: inherit;
 }
-.stack:hover, .stack.lit { border-color: #36404f; background: #141922; }
+.stack:hover, .stack.lit { border-color: var(--border-strong); background: var(--surface-hover); }
 .stack .sName { font-size: 14px; font-weight: 600; margin-bottom: 8px; }
 /* Notes bottom to top, with the third between each pair */
 .stack .sCol { display: flex; flex-direction: column-reverse; gap: 2px; }
@@ -326,7 +326,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   border-top: 3px solid var(--muted);
   border-radius: 6px;
   padding: 10px 8px 12px;
-  background: #10141b;
+  background: var(--surface);
   cursor: pointer;
   text-align: center;
   color: var(--text);
@@ -336,12 +336,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 .tile.q-minor { border-top-color: var(--q-minor); }
 .tile.q-dim { border-top-color: var(--q-dim); }
 .tile.q-aug { border-top-color: var(--q-aug); }
-.tile:hover { background: #141922; }
-.tile.lit { background: #18202b; border-color: var(--accent); }
+.tile:hover { background: var(--surface-hover); }
+.tile.lit { background: var(--surface-lit); border-color: var(--accent); }
 .tile .tNum { font-size: 22px; font-weight: 650; font-family: Georgia, "Times New Roman", serif; }
 .tile .tName { font-size: 15px; font-weight: 600; margin-top: 4px; }
 .tile .tNotes { font-size: 11px; color: var(--muted); margin-top: 4px; }
-.tile .tRole { font-size: 10px; color: #5c6675; margin-top: 6px; min-height: 12px; }
+.tile .tRole { font-size: 10px; color: var(--faint); margin-top: 6px; min-height: 12px; }
 
 /* ----- Section 6: progressions ------------------------------------------ */
 
@@ -351,7 +351,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   gap: 4px 16px;
   align-items: center;
   padding: 14px 0;
-  border-bottom: 1px solid #1a1e27;
+  border-bottom: 1px solid var(--surface-hover);
 }
 .prog:last-child { border-bottom: none; }
 .prog .playBtn { grid-row: span 2; align-self: start; }
@@ -361,12 +361,12 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   padding: 6px 10px;
   border-radius: 6px;
   border: 1px solid var(--border);
-  background: #10141b;
+  background: var(--surface);
   text-align: center;
 }
 .pChord .pNum { display: block; font-size: 11px; color: var(--muted); font-family: Georgia, serif; }
 .pChord .pName { display: block; font-size: 15px; font-weight: 600; }
-.pChord.lit { border-color: var(--accent); background: #18202b; }
+.pChord.lit { border-color: var(--accent); background: var(--surface-lit); }
 .pChord.lit .pName { color: var(--accent); }
 .prog .pNote { font-size: 13px; color: var(--muted); margin: 0; }
 
@@ -388,7 +388,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 #quiz {
   border: 1px solid var(--border);
   border-radius: 10px;
-  background: #10141b;
+  background: var(--surface);
   padding: 20px 22px;
 }
 #quizQuestion { font-size: 19px; font-weight: 600; margin-bottom: 12px; line-height: 1.35; }
@@ -397,7 +397,7 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
 #quizTools label { font-size: 12px; color: var(--muted); display: flex; align-items: center; gap: 6px; }
 #quizOptions { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; }
 .opt {
-  background: #1c212b;
+  background: var(--raised);
   border: 1px solid var(--border);
   color: var(--text);
   padding: 10px;
@@ -406,11 +406,11 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   font-size: 14px;
   text-align: center;
 }
-.opt:hover:not(:disabled) { background: #232936; }
+.opt:hover:not(:disabled) { background: var(--raised-hover); }
 .opt:disabled { cursor: default; opacity: 0.55; }
 .opt.right { border-color: var(--q-perfect); color: var(--q-perfect); opacity: 1; background: rgba(139, 209, 124, 0.08); }
 .opt.wrong { border-color: var(--q-dim); color: var(--q-dim); opacity: 1; background: rgba(255, 138, 134, 0.08); }
-#quizFeedback { min-height: 22px; margin-top: 14px; font-size: 14px; color: #b9c0cb; line-height: 1.5; }
+#quizFeedback { min-height: 22px; margin-top: 14px; font-size: 14px; color: var(--text-2); line-height: 1.5; }
 #quizFeedback .ok { color: var(--q-perfect); font-weight: 600; }
 #quizFeedback .no { color: var(--q-dim); font-weight: 600; }
 #quizFooter { display: flex; align-items: center; justify-content: space-between; margin-top: 14px; }
@@ -496,4 +496,58 @@ button:focus-visible, a:focus-visible, select:focus-visible, tr:focus-visible, [
   #ruler { grid-template-columns: repeat(13, 46px); }
   .theoryTable { font-size: 13px; }
   .theoryTable th, .theoryTable td { padding: 7px 6px; }
+}
+
+/* ----- Section 7: ear quizzes and progress ---------------------------------- */
+
+#quizQuestion .qKey { font-size: 14px; font-weight: 400; margin-left: 6px; }
+#quizTools .quizHint { font-size: 12px; color: var(--muted); align-self: center; }
+/* Roman numeral progressions are long; give them room. */
+.page-theory #quizOptions.long { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+#quizOptions.long .opt { font-family: Georgia, serif; font-size: 15px; }
+.quizCompare { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 10px; }
+.quizCompare .pChords { display: flex; flex-wrap: wrap; gap: 6px; }
+.quizCompare .playBtn .muted { font-weight: 400; }
+.quizUnlock { margin: 10px 0 0; color: var(--q-aug); font-size: 13px; }
+
+#quizProgress {
+  margin-top: 16px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px 18px;
+}
+.qpHead { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; margin-bottom: 6px; }
+#quizProgress .qpHead h3 { margin: 0; font-size: 15px; }
+#quizProgressTotal { font-family: var(--rounded); font-size: 14px; color: var(--accent); font-variant-numeric: tabular-nums; }
+.qpRow {
+  display: grid;
+  grid-template-columns: minmax(120px, 1.3fr) minmax(60px, 1fr) 90px 64px;
+  align-items: center;
+  gap: 10px;
+  padding: 5px 0;
+  font-size: 13px;
+}
+.qpRow.current .qpName { color: var(--accent); }
+.qpLabels { font-size: 11px; color: var(--muted); padding-bottom: 0; }
+.qpBar { height: 6px; border-radius: 3px; background: var(--raised); overflow: hidden; }
+.qpLabels .qpBar { background: none; }
+.qpBar i { display: block; height: 100%; background: var(--q-perfect); border-radius: 3px; }
+.qpStat { color: var(--muted); text-align: right; font-variant-numeric: tabular-nums; }
+#quizProgress .qpNote { font-size: 12px; color: var(--muted); margin: 8px 0 0; }
+.page-theory .linkBtn {
+  background: none; border: none; padding: 0 2px; margin-left: 6px;
+  color: var(--muted); text-decoration: underline; font: inherit; cursor: pointer;
+}
+.page-theory .linkBtn:hover { color: var(--q-dim); }
+
+@media (max-width: 560px) {
+  .page-theory #quizOptions.long { grid-template-columns: 1fr; }
+  .qpRow { grid-template-columns: 1fr 70px 56px; }
+  .qpRow .qpBar { grid-column: 1 / -1; grid-row: 2; }
+  .qpLabels .qpBar { display: none; }
+  #quizProgress { padding: 12px 14px; }
+}
+@media (pointer: coarse) {
+  .page-theory .linkBtn { min-height: 44px; }
+  .quizCompare .playBtn, #quizTools .playBtn { min-height: 44px; }
 }

@@ -26,6 +26,8 @@
     const root = document.documentElement;
     if (p.text && p.text !== 'normal') root.dataset.text = p.text; else delete root.dataset.text;
     if (p.theme === 'light') root.dataset.theme = 'light'; else delete root.dataset.theme;
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (meta) meta.setAttribute('content', p.theme === 'light' ? '#ffffff' : '#0b0d12');
   }
   applyPrefs();
 

@@ -1,0 +1,193 @@
+/* Today: the practice hub. Loaded after style.css, before ui.css. */
+
+.page-today #todayMain {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+}
+
+.page-today #todayGrid {
+  max-width: 1040px;
+  margin: 0 auto;
+  padding: 28px 24px 48px;
+  padding-left: max(24px, env(safe-area-inset-left));
+  padding-right: max(24px, env(safe-area-inset-right));
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 340px;
+  gap: 28px;
+  align-items: start;
+}
+
+/* ----- Plan -------------------------------------------------------------------- */
+
+#planHead { margin-bottom: 18px; }
+#todayDate { margin: 0 0 4px; font-size: 13px; color: var(--muted); }
+#planTitle {
+  margin: 0;
+  font-family: var(--rounded);
+  font-size: 26px;
+  font-weight: 700;
+  letter-spacing: -0.01em;
+}
+#planIntro { margin: 8px 0 0; font-size: 14px; line-height: 1.5; color: var(--muted); max-width: 52ch; }
+#planIntro[hidden] { display: none; }
+
+#planSteps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: var(--panel);
+  overflow: hidden;
+}
+.step + .step { border-top: 1px solid var(--border); }
+.step a {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 14px 14px 16px;
+  min-height: 64px;
+  color: inherit;
+  text-decoration: none;
+  transition: background-color 0.12s;
+}
+.step a:hover { background: var(--raised); }
+.step a:focus-visible { outline-offset: -2px; }
+
+.tick {
+  flex-shrink: 0;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 1.5px solid var(--border-strong);
+  display: grid;
+  place-items: center;
+}
+.tick svg { width: 16px; height: 16px; fill: none; stroke: #07111a; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+.step.next .tick { border-color: var(--accent); }
+.step.done .tick { background: var(--accent); border-color: var(--accent); }
+
+.stepText { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.stepLabel { font-size: 15px; font-weight: 600; color: var(--text); }
+.stepDetail { font-size: 13px; line-height: 1.4; color: var(--muted); }
+.step.done .stepLabel { color: var(--muted); }
+.step.done .stepDetail { color: var(--faint); }
+
+.stepMeta {
+  flex-shrink: 0;
+  font-family: var(--rounded);
+  font-size: 12.5px;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+.step.done .stepMeta { color: var(--accent); }
+.chev { flex-shrink: 0; width: 16px; height: 16px; fill: none; stroke: var(--faint); stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+#planActions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 16px; }
+#startBtn { text-decoration: none; min-height: 46px; padding: 0 20px; font-size: 15px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+#startBtn[hidden] { display: none; }
+#newPlanBtn { min-height: 46px; }
+
+#planDone {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 18px 18px;
+  margin-bottom: 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border);
+  background: linear-gradient(135deg, rgba(79, 195, 247, 0.09), rgba(138, 140, 247, 0.07));
+}
+#planDone[hidden] { display: none; }
+#planDone svg { flex-shrink: 0; width: 44px; height: 44px; fill: none; stroke-width: 2.2; stroke-linecap: round; stroke-linejoin: round; }
+#planDone svg circle { stroke: var(--border-strong); }
+#planDone svg path { stroke: var(--accent); stroke-dasharray: 30; stroke-dashoffset: 30; animation: todayTick 0.6s 0.15s ease-out forwards; }
+@keyframes todayTick { to { stroke-dashoffset: 0; } }
+#planDone h2 { margin: 0 0 4px; font-family: var(--rounded); font-size: 18px; font-weight: 700; }
+#planDone p { margin: 0; font-size: 14px; line-height: 1.5; color: var(--muted); }
+@media (prefers-reduced-motion: reduce) {
+  #planDone svg path { animation: none; stroke-dashoffset: 0; }
+}
+
+/* ----- Side cards ------------------------------------------------------------------ */
+
+#sideCol { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.page-today .card { padding: 14px 16px 16px; background: var(--panel); }
+.page-today .cardTitle { margin: 0 0 12px; }
+.page-today .note { margin: 10px 0 0; font-size: 12px; line-height: 1.45; color: var(--muted); }
+.page-today .note.error { color: #ff8a86; }
+.page-today .note:empty { display: none; }
+
+#statRow { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.statValue { font-family: var(--rounded); font-size: 26px; font-weight: 700; line-height: 1.1; font-variant-numeric: tabular-nums; }
+.statLabel { font-size: 12px; color: var(--muted); }
+
+#chartWrap svg { display: block; width: 100%; height: 96px; overflow: visible; }
+#chart .bar { fill: var(--border-strong); }
+#chart .bar.empty { fill: var(--raised); }
+#chart .bar.today { fill: var(--accent); }
+#chart .base { stroke: var(--border); stroke-width: 1; }
+#chart text { font-family: var(--rounded); font-size: 10px; fill: var(--faint); }
+#chart text.today { fill: var(--text); }
+#chart text.val { fill: var(--accent); font-weight: 700; }
+
+#rangeValue { margin: 0; font-family: var(--rounded); font-size: 28px; font-weight: 700; line-height: 1.15; }
+#rangeValue.empty { font-size: 18px; color: var(--muted); font-weight: 600; }
+#rangeDetail { margin-top: 4px; }
+#rangeKeys svg { display: block; width: 100%; height: auto; margin: 14px 0; }
+#rangeKeys .wk { fill: #d3d8e0; stroke: #0b0d12; stroke-width: 1; }
+#rangeKeys .wk.on { fill: var(--accent); }
+#rangeKeys .bk { fill: #0b0d12; }
+#rangeKeys .bk.on { fill: #2a7fa8; }
+#rangeKeys text { font-family: var(--rounded); font-size: 5.5px; fill: #3a4150; pointer-events: none; }
+#rangeBtn { text-decoration: none; }
+
+/* Settings: segmented pills built on radio inputs. */
+.seg { border: 0; margin: 0 0 16px; padding: 0; min-width: 0; }
+.seg legend, .settingLabel { padding: 0; margin-bottom: 8px; font-size: 13px; color: var(--muted); }
+.segOpts { display: flex; gap: 6px; flex-wrap: wrap; }
+.segOpts label { position: relative; flex: 1 1 0; min-width: 0; }
+.segOpts input { position: absolute; opacity: 0; inset: 0; margin: 0; width: 100%; height: 100%; cursor: pointer; }
+.segOpts span {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: max(36px, var(--tap));
+  padding: 0 12px;
+  border: 1px solid var(--border);
+  border-radius: 999px;
+  font-size: 13px;
+  color: var(--muted);
+  transition: background-color 0.12s, color 0.12s, border-color 0.12s;
+}
+.segOpts label:hover span { color: var(--text); }
+.segOpts input:checked + span { color: #06121a; background: var(--accent); border-color: var(--accent); font-weight: 600; }
+.segOpts label:focus-within { outline: none; }
+.segOpts input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.backupBtns { display: flex; flex-wrap: wrap; gap: 8px; }
+.backupBtns .fileBtn { flex: 1 1 auto; }
+#importLabel { position: relative; }
+#importInput { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+
+/* ----- Narrow --------------------------------------------------------------------- */
+
+@media (max-width: 900px) {
+  .page-today #todayGrid { grid-template-columns: minmax(0, 1fr); gap: 22px; max-width: 640px; }
+}
+@media (max-width: 720px) {
+  .page-today #todayGrid {
+    padding: max(18px, env(safe-area-inset-top)) 16px 28px;
+    padding-left: max(16px, env(safe-area-inset-left));
+    padding-right: max(16px, env(safe-area-inset-right));
+  }
+  #planTitle { font-size: 24px; }
+  .step a { gap: 12px; padding: 14px 12px 14px 14px; }
+  .chev { display: none; }
+  #startBtn { flex: 1 1 100%; }
+  #newPlanBtn { flex: 0 0 auto; }
+}

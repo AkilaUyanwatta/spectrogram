@@ -13,10 +13,19 @@ It runs entirely in the browser. There is no account, no server and no tracking.
 ### Theory
 A short course you can hear, in seven sections: notes and half steps, the scale and its degrees, intervals (what "major third" and "perfect fifth" actually mean), chord types, the chords in a key, common progressions, and a practice quiz. Pick any key at the top and every example, table and chord moves into it. Anything marked ▶ plays, and the notes light up on the keyboard at the bottom. Tap two keys to see the interval between them.
 
+The practice quiz covers intervals by ear and from notes, scale degrees, chords in a key, chord types by ear (triads, then 7th chords once you're ready) and progressions by ear. Your progress is saved, and the questions you find hard come back more often.
+
 ### Train
 Sing an exercise and get a score. You hear the pattern first, then sing it while your pitch is traced over the target notes. Each run is scored on accuracy, stability and coverage, and your progress is charted per exercise.
 
 Exercises: sustained note, five-note scale, octave scale, major arpeggio, chromatic steps, octave leaps, and C3 to G2 jumps with note lengths that change every run. Pick any root note, or turn on "Any octave" to be scored in whatever octave you sing.
+
+- **Range**: sing your lowest and highest comfortable notes once, and every exercise picks a root that fits your voice.
+- **Sing back**: the piano plays a short phrase and you sing it back, scored note by note.
+- **Intervals**: hear a note, then sing a given interval above or below it.
+- **Drone**: sing scales and intervals against a sustained note, with your pitch shown against it.
+- **Play my take**: after a run, hear your own recording while a playhead follows your pitch trace.
+- **From Spectro**: practise a melody found in one of your songs.
 
 <p>
   <img src="docs/train.png" alt="The Train page on a laptop: the five-note scale as a lane of target notes, with the live pitch panel beside it" width="64%">
@@ -29,6 +38,7 @@ Learn the circle of fifths well enough to use it, not just recite it.
 - **Explore**: tap any key to see its signature, scale and its seven chords, and hear them.
 - **Memory tricks**: nine ideas, each animated on the wheel, from "it's a clock" to "a key's chords are neighbours".
 - **Practice**: answer by tapping the wheel with the key names hidden. Drills cover 5ths and 4ths, key signatures, relative minors, chords in a key, transposing, and building the whole circle from memory against the clock. Questions you get wrong come back more often until they stick.
+- **Transpose**: type a song's chords, and the wheel finds its key and moves it to any other key, spelled correctly, with Roman numerals and playback. With your vocal range saved, it suggests keys that fit your voice.
 - **Progress**: the wheel becomes a map of how well you know each key.
 
 <p>
@@ -39,6 +49,8 @@ Learn the circle of fifths well enough to use it, not just recite it.
 ### Live pitch
 A real-time spectrogram of your microphone on a musical note axis, so you can see the pitches and overtones you're producing. Freeze the view, pick the note range, and adjust gain and contrast. Your pitch is traced over the spectrogram as a line coloured by how in tune it is, with the exact note, frequency and cents at the live end.
 
+Two more modes share the page: a **Tuner** for voice or instruments (note, frequency and cents, adjustable A4, optional target note) and a **Metronome** (30–240 BPM, tap tempo, beats per bar with an accent, subdivisions).
+
 <p>
   <img src="docs/live-pitch.png" alt="Live pitch on a laptop: a sung line traced over the spectrogram, currently on D#4 at 306.1 Hz" width="64%">
   <img src="docs/live-pitch-phone.png" alt="Live pitch on a phone: a sung melody traced over the spectrogram, currently on B3 at 246.9 Hz" width="30%">
@@ -47,11 +59,15 @@ A real-time spectrogram of your microphone on a musical note axis, so you can se
 ### Spectro
 Open an MP3 or WAV file and see its spectrogram as it plays, with an overview of the whole track to jump around in. Space plays and pauses; the arrow keys skip 5 seconds. Files are read on your device and never uploaded.
 
+**Find melody** traces the main (usually vocal) melody over the spectrogram and splits it into notes. Pick a passage, check it with **Play melody**, then **Practise in Train** to sing it with scoring.
+
 <p>
   <img src="docs/spectro.png" alt="Spectro on a laptop: the song Obe Sina Langa at 1:05, with the vocal line, bass and drums visible and the full-track overview below" width="64%">
   <img src="docs/spectro-phone.png" alt="Spectro on a phone, showing the same song" width="30%">
 </p>
 
+### Today
+A 10-minute daily plan that links the rest together: a warm-up in your range, sing-back melodies, a few circle of fifths questions and one ear-training quiz. Each step opens the right page and ticks itself off when you finish. It also shows your streak, practice time over the last two weeks and your vocal range, and holds the settings: reading size, light or dark theme, and backup and restore of your progress.
 
 ## Install it as an app
 
@@ -87,8 +103,9 @@ The piano is a generated grand, not a recording: `piano.js` builds every note in
 | Train | `train.html`, `train.css`, `train.js` |
 | Circle | `circle.html`, `circle.css`, `circle.js` |
 | Live pitch | `mic.html`, `mic.css`, `mic.js` |
-| Spectro | `spectro.html`, `app.js` |
-| Shared | `style.css` (base), `ui.css` (design and phone layouts), `pwa.js` (offline and tab intro), `piano.js` (generated piano) |
+| Spectro | `spectro.html`, `spectro.css`, `app.js` |
+| Today | `today.html`, `today.css`, `today.js` |
+| Shared | `style.css` (base), `ui.css` (design, themes and phone layouts), `pwa.js` (offline and tab intro), `piano.js` (generated piano), `practice.js` (practice time, daily plan, vocal range, backups) |
 | App shell | `manifest.webmanifest`, `sw.js`, `icons/` |
 
 `theory.html` only redirects to the home page, so older bookmarks and installs still work.

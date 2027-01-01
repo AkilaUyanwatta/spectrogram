@@ -13,7 +13,6 @@
 <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
 <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
 <link rel="stylesheet" href="style.css">
-<link rel="stylesheet" href="mic.css">
 <link rel="stylesheet" href="train.css">
 <link rel="stylesheet" href="ui.css">
 </head>
@@ -28,14 +27,55 @@
     <a class="tab" href="today.html"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="2"/><path d="M8 3v4M16 3v4M4 10h16M9 15l2 2 4-4"/></svg><span>Today</span></a>
   </nav>
   <header id="topbar">
-    <h1>Voice Training</h1>
+    <div id="titleRow">
+      <h1>Voice Training</h1>
+      <button id="rangeBadge" class="rangeBadge" type="button" title="Find or redo your vocal range">Find your range</button>
+    </div>
 
-    <div id="trainControls">
+    <div id="trainModes" role="tablist" aria-label="Training mode">
+      <button type="button" role="tab" data-mode="exercises" aria-selected="true">Exercises</button>
+      <button type="button" role="tab" data-mode="singback" aria-selected="false">Sing back</button>
+      <button type="button" role="tab" data-mode="intervals" aria-selected="false">Intervals</button>
+      <button type="button" role="tab" data-mode="drone" aria-selected="false">Drone</button>
+      <button type="button" role="tab" data-mode="range" aria-selected="false">Range</button>
+    </div>
+
+    <!-- One row of controls per mode; only the current mode's row is shown. -->
+    <div id="trainControls" class="modeCtrls" data-mode="exercises">
       <span class="ctrlLabel">Exercise <select id="exerciseSelect"></select></span>
       <span class="ctrlLabel">Root <select id="rootSelect"></select></span>
       <label class="ctrlLabel" title="Play the pattern on a reference tone before you sing it"><input type="checkbox" id="listenBox" checked> Play pattern first</label>
       <label class="ctrlLabel" title="Score the note in whichever octave you sing it"><input type="checkbox" id="anyOctaveBox"> Any octave</label>
       <button id="runBtn" class="fileBtn primary">● Start exercise</button>
+    </div>
+
+    <div id="singbackControls" class="modeCtrls" data-mode="singback" hidden>
+      <button id="sbNewBtn" class="fileBtn" type="button">New melody</button>
+      <button id="sbPlayBtn" class="fileBtn" type="button">▶ Play melody</button>
+      <label class="ctrlLabel" title="Score the note in whichever octave you sing it"><input type="checkbox" id="sbAnyOctave"> Any octave</label>
+      <button id="sbSingBtn" class="fileBtn primary" type="button">● Sing</button>
+    </div>
+
+    <div id="intervalControls" class="modeCtrls" data-mode="intervals" hidden>
+      <span class="ctrlLabel">Direction <select id="ivDir">
+        <option value="both">Above and below</option>
+        <option value="up">Above only</option>
+        <option value="down">Below only</option>
+      </select></span>
+      <label class="ctrlLabel" title="Count the right note in any octave as correct"><input type="checkbox" id="ivAnyOctave"> Any octave</label>
+      <button id="ivReplayBtn" class="fileBtn" type="button" disabled>▶ Reference</button>
+      <button id="ivNextBtn" class="fileBtn primary" type="button">● Start</button>
+    </div>
+
+    <div id="droneControls" class="modeCtrls" data-mode="drone" hidden>
+      <span class="ctrlLabel">Note <select id="droneRoot"></select></span>
+      <label class="ctrlLabel" title="Add the fifth above the drone note"><input type="checkbox" id="droneFifth" checked> Add fifth</label>
+      <label class="ctrlLabel" id="droneVolLabel">Volume <input type="range" id="droneVol" min="0" max="100" value="60"></label>
+      <button id="droneBtn" class="fileBtn primary" type="button">● Start drone</button>
+    </div>
+
+    <div id="rangeControls" class="modeCtrls" data-mode="range" hidden>
+      <button id="rangeBtn" class="fileBtn primary" type="button">● Start</button>
     </div>
   </header>
 
@@ -47,6 +87,37 @@
     </main>
 
     <aside id="sidePanel">
+      <section class="card" id="rangeCard" data-modes="range" hidden>
+        <div class="cardTitle">Your vocal range</div>
+        <p class="cardNote">Exercises, melodies and intervals are then pitched to fit your voice.</p>
+        <div class="rangeRow" id="rangeLowRow">
+          <span class="rLabel">Lowest comfortable note</span>
+          <span class="rNote" id="rangeLowVal">–</span>
+          <button id="redoLowBtn" class="fileBtn" type="button" disabled>Redo</button>
+        </div>
+        <div class="rangeRow" id="rangeHighRow">
+          <span class="rLabel">Highest comfortable note</span>
+          <span class="rNote" id="rangeHighVal">–</span>
+          <button id="redoHighBtn" class="fileBtn" type="button" disabled>Redo</button>
+        </div>
+        <div class="holdBar" id="rangeHold" aria-hidden="true"><i></i></div>
+        <p id="rangePrompt" class="cardNote" aria-live="polite">Press Start, then sing your lowest comfortable note and hold it.</p>
+        <p id="rangeSaved" class="cardNote"></p>
+      </section>
+
+      <section class="card" id="intervalCard" data-modes="intervals" hidden>
+        <div class="cardTitle">Sing an interval <span id="ivScore" class="cardAside"></span></div>
+        <div id="ivQuestion">Press Start for a question.</div>
+        <div id="ivRef" class="cardNote"></div>
+        <div class="holdBar" id="ivHold" aria-hidden="true"><i></i></div>
+        <div id="ivResult" aria-live="polite"></div>
+      </section>
+
+      <section class="card" id="droneCard" data-modes="drone" hidden>
+        <div class="cardTitle">Drone <span id="droneTime" class="cardAside"></span></div>
+        <p class="cardNote">Sing slow scales or a song against the drone. The trace shows each note against the nearest semitone, and the live readout names the interval you are singing over the drone note.</p>
+      </section>
+
       <section class="card" id="liveCard">
         <div class="cardTitle">Live pitch</div>
         <div id="liveNote">–</div>
@@ -56,22 +127,23 @@
         <div id="liveTarget"></div>
       </section>
 
-      <section class="card" id="resultCard" hidden>
+      <section class="card" id="resultCard" data-modes="exercises singback" hidden>
         <div class="cardTitle">Result</div>
         <div id="scoreRow"><span id="scoreValue">–</span><span id="scoreGrade"></span></div>
         <div id="metricGrid"></div>
         <div id="noteChips"></div>
         <div id="tipText"></div>
+        <button id="takeBtn" class="fileBtn" type="button" hidden>▶ Play my take</button>
       </section>
 
-      <section class="card" id="historyCard">
+      <section class="card" id="historyCard" data-modes="exercises singback">
         <div class="cardTitle">Progress <span id="historyExName"></span></div>
         <div id="historyStats"></div>
         <canvas id="historyCanvas"></canvas>
         <button id="clearHistoryBtn" class="linkBtn">Clear this exercise's history</button>
       </section>
 
-      <section class="card" id="howCard">
+      <section class="card" id="howCard" data-modes="exercises singback">
         <div class="cardTitle">How the score works</div>
         <p><b>Accuracy</b> (50%): full credit within ±10¢ of the target, none past ±50¢.</p>
         <p><b>Stability</b> (25%): how little your pitch wavers while holding a note.</p>
@@ -81,6 +153,7 @@
     </aside>
   </div>
 
+  <script src="piano.js"></script>
   <script src="practice.js"></script>
   <script src="train.js"></script>
   <script src="pwa.js"></script>
